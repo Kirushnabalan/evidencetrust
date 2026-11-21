@@ -57,8 +57,9 @@ api/ web/ docker/   FastAPI backend, React UI, deployment (weeks 7-8)
 
 | Week | Milestone | Status |
 |---|---|---|
-| 1 | Data preparation, deduplication, frozen split, audit | in progress |
-| 2 | CodeBERT + D1/D2 | – |
-| 3–4 | R-GCN + D3/D4 | – |
+| 1 | Data preparation, deduplication, frozen split, audit | done |
+| 2 | CodeBERT + D1/D2 | done |
+| 3–4 | R-GCN + D3/D4 | in progress |
 | 5–6 | Calibration, fusion gate, review policy | – |
 | 7–8 | Pipeline, API, UI, hosting | – |
+

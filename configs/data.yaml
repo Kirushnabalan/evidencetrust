@@ -1,13 +1,17 @@
-# EvidenceTrust - data config
+# EvidenceTrust - data & semantic config
 drive_root: D:/FYP/dataset        # local; on Colab pass --drive-root /content/drive/MyDrive/dataset
 
 paths:
   raw_json: raw/megavul.json
   graph_dir: raw/megavul_graph
   clean: processed/clean.parquet
+  semantic_inputs: processed/semantic_inputs.parquet
   dedup_report: processed/dedup_report.json
   splits_dir: splits
   audit_dir: artifacts/reports/audit
+  semantic_ckpt: artifacts/checkpoints/codebert.pt
+  semantic_preds: artifacts/preds/semantic.parquet
+  semantic_report: artifacts/reports/semantic.json
 
 expected:            # official MegaVul README (Java)
   total: 41949
@@ -22,3 +26,13 @@ split:
   train_folds: 14
   val_folds: 3
   group_by: cve_id
+
+semantic:
+  model: microsoft/codebert-base
+  max_tokens: 510    # + [CLS] + [SEP] = 512
+  batch_size: 16
+  lr: 2.0e-5
+  weight_decay: 0.01
+  epochs: 4
+  patience: 2
+  seed: 42
