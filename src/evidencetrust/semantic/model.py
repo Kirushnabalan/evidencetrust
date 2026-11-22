@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import average_precision_score, brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
 
-from evidencetrust.semantic.tokenize import CODEBERT, MAX_TOKENS
+from evidencetrust.semantic.tokenize import CODEBERT, MAX_TOKENS, encode_one, get_tokenizer
 
-CLS_ID, PAD_ID, SEP_ID = 0, 1, 2  # odeBERT special token IDs
+CLS_ID, PAD_ID, SEP_ID = 0, 1, 2  # RoBERTa / CodeBERT special token IDs
 
 
 def pad_batch(id_lists: list[list[int]], max_tokens: int = MAX_TOKENS) -> tuple[np.ndarray, np.ndarray]:
@@ -86,6 +86,15 @@ def build_model(model_name: str = CODEBERT, dropout: float = 0.1):
     return CodeBERTDetector()
 
 
+def load_trained_model(ckpt_path: str | Path, model_name: str = CODEBERT, device: str | None = None):
+    import torch
+    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    model = build_model(model_name).to(dev)
+    model.load_state_dict(torch.load(ckpt_path, map_location=dev))
+    model.eval()
+    return model
+
+
 def predict_batches(model, id_lists: list[list[int]], batch_size: int = 32,
                     max_tokens: int = MAX_TOKENS, device: str | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (logits, probs, cls_embeddings) for a list of token-id sequences."""
@@ -99,12 +108,49 @@ def predict_batches(model, id_lists: list[list[int]], batch_size: int = 32,
             ids_t = torch.from_numpy(ids_np).to(dev)
             mask_t = torch.from_numpy(mask_np).to(dev)
             logits, cls = model(ids_t, mask_t)
-            logits_all.append(logits.detach().cpu().numpy())
+            logits_all.append(np.atleast_1d(logits.detach().cpu().numpy()))
             embs_all.append(cls.detach().cpu().numpy())
     logits_arr = np.concatenate(logits_all, axis=0).astype(np.float32)
     probs_arr = (1.0 / (1.0 + np.exp(-np.clip(logits_arr, -20.0, 20.0)))).astype(np.float32)
     embs_arr = np.concatenate(embs_all, axis=0).astype(np.float32)
     return logits_arr, probs_arr, embs_arr
+
+
+def predict_one(code: str, model=None, tokenizer=None, max_tokens: int = MAX_TOKENS,
+                device: str | None = None) -> dict:
+    """Single-function semantic prediction + D1/D2 diagnostics for the real-time pipeline & demo.
+
+    Can accept a HuggingFace tokenizer (or pre-computed (offsets, ids) tuple for offline unit tests)
+    and a trained model (if model is None, returns diagnostics only).
+    """
+    if isinstance(tokenizer, tuple) and len(tokenizer) == 2:
+        offs, ids = tokenizer
+    else:
+        tok = tokenizer or get_tokenizer()
+        enc = tok(code, add_special_tokens=False, truncation=False, return_offsets_mapping=True)
+        ids, offs = enc["input_ids"], enc["offset_mapping"]
+
+    diag = encode_one(code, offs, ids, max_tokens=max_tokens)
+    logit_val, prob_val = None, None
+    if model is not None:
+        logits, probs, _ = predict_batches(model, [diag["input_ids"]], batch_size=1, max_tokens=max_tokens, device=device)
+        logit_val = round(float(logits[0]), 6)
+        prob_val = round(float(probs[0]), 6)
+
+    return {
+        "prob_sem": prob_val,
+        "logit_sem": logit_val,
+        "d1": diag["d1"],
+        "d1_raw": diag["d1_raw"],
+        "d2": diag["d2"],
+        "truncated": diag["truncated"],
+        "n_tokens": diag["n_tokens"],
+        "n_visible_tokens": diag["n_visible_tokens"],
+        "visible_char_end": diag["visible_char_end"],
+        "visible_lines": diag["visible_lines"],
+        "total_lines": diag["total_lines"],
+        "n_sensitive_calls": diag["n_sensitive_calls"],
+    }
 
 
 def train_codebert(train_df, val_df, ckpt_path: str | Path, model_name: str = CODEBERT,
@@ -123,7 +169,7 @@ def train_codebert(train_df, val_df, ckpt_path: str | Path, model_name: str = CO
     criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     use_amp = dev.type == "cuda"
-    scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
     ckpt_path = Path(ckpt_path); ckpt_path.parent.mkdir(parents=True, exist_ok=True)
     best_ap, wait, history = -1.0, 0, []
@@ -145,7 +191,7 @@ def train_codebert(train_df, val_df, ckpt_path: str | Path, model_name: str = CO
             yb = torch.from_numpy(y_tr[idx]).to(dev)
 
             opt.zero_grad()
-            with torch.cuda.amp.autocast(enabled=use_amp):
+            with torch.amp.autocast("cuda", enabled=use_amp):
                 logits, _ = model(ids_t, mask_t)
                 loss = criterion(logits, yb)
             scaler.scale(loss).backward()
