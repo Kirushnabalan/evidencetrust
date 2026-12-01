@@ -1,4 +1,4 @@
-# EvidenceTrust - data & semantic config
+# EvidenceTrust - data, semantic & structural config
 drive_root: D:/FYP/dataset        # local; on Colab pass --drive-root /content/drive/MyDrive/dataset
 
 paths:
@@ -6,12 +6,16 @@ paths:
   graph_dir: raw/megavul_graph
   clean: processed/clean.parquet
   semantic_inputs: processed/semantic_inputs.parquet
+  structural_inputs: processed/structural_inputs.parquet
   dedup_report: processed/dedup_report.json
   splits_dir: splits
   audit_dir: artifacts/reports/audit
   semantic_ckpt: artifacts/checkpoints/codebert.pt
   semantic_preds: artifacts/preds/semantic.parquet
   semantic_report: artifacts/reports/semantic.json
+  structural_ckpt: artifacts/checkpoints/rgcn.pt
+  structural_preds: artifacts/preds/structural.parquet
+  structural_report: artifacts/reports/structural.json
 
 expected:            # official MegaVul README (Java)
   total: 41949
@@ -35,4 +39,16 @@ semantic:
   weight_decay: 0.01
   epochs: 4
   patience: 2
+  seed: 42
+
+structural:
+  max_nodes: 128
+  hidden_dim: 128
+  num_layers: 3
+  dropout: 0.2
+  batch_size: 64
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  epochs: 25
+  patience: 5
   seed: 42
