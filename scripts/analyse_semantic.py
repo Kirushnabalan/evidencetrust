@@ -12,7 +12,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-from evidencetrust.semantic.model import eval_metrics
+from evidencetrust.data.split import assign_val_parts, exclude_locked
+from evidencetrust.semantic.model import best_f1_threshold, eval_metrics
 from evidencetrust.utils.config import load_config
 
 
@@ -65,13 +66,26 @@ def _budget_error_precision(y_err: np.ndarray, score: np.ndarray,
 
 
 def analyse(preds_df: pd.DataFrame) -> dict:
+    """preds_df: val rows with a `val_part` column ('select' / 'report').
+
+    The threshold is chosen on val/select only; headline performance is reported on val/report.
+    Diagnostic analyses use all of val with that fixed threshold (the H1 error model is itself
+    5-fold cross-validated, so it is never scored on rows it was fitted on)."""
     val = preds_df[preds_df.split == "val"].reset_index(drop=True).copy()
     y = val["label"].to_numpy(dtype=int)
     p = val["prob_sem"].to_numpy(dtype=float)
     trunc = val["truncated"].to_numpy(dtype=bool)
 
-    perf = eval_metrics(y, p, truncated=trunc)
-    thr = perf["threshold"]
+    sel = (val["val_part"] == "select").to_numpy()
+    rep = (val["val_part"] == "report").to_numpy()
+    thr = best_f1_threshold(y[sel], p[sel])
+    perf = {
+        "protocol": "threshold chosen on val/select; metrics reported on val/report (test locked)",
+        "threshold": thr,
+        "val_select": eval_metrics(y[sel], p[sel], truncated=trunc[sel], threshold=thr),
+        "val_report": eval_metrics(y[rep], p[rep], truncated=trunc[rep], threshold=thr),
+        "val_all": eval_metrics(y, p, truncated=trunc, threshold=thr),
+    }
     pred = (p >= thr).astype(int)
     err = (pred != y).astype(int)
 
@@ -177,17 +191,28 @@ def analyse(preds_df: pd.DataFrame) -> dict:
     }
 
 
-def main() -> None:
-    cfg = load_config("configs/data.yaml", sys.argv[1] if len(sys.argv) > 1 else None); P = cfg["abs"]
-    preds = pd.read_parquet(P["semantic_preds"])
+def load_val_frame(P: dict, seed: int = 42) -> pd.DataFrame:
+    """Val predictions joined by uid with the latest D1/D2 values and the select/report halves."""
+    diag_cols = ["d1_raw", "d1", "d2", "n_sensitive_calls"]
+    preds = exclude_locked(pd.read_parquet(P["semantic_preds"]))
+    val = preds[preds.split == "val"].drop(columns=[c for c in diag_cols + ["val_part"] if c in preds])
     sem_in = Path(P["semantic_inputs"])
     if sem_in.exists():
-        inp = pd.read_parquet(sem_in, columns=["uid", "d1_raw", "d1", "d2", "n_sensitive_calls"])
-        for col in ("d1_raw", "d1", "d2", "n_sensitive_calls"):
-            preds[col] = inp[col].values
-        preds.to_parquet(P["semantic_preds"], index=False)
+        inp = pd.read_parquet(sem_in, columns=["uid"] + diag_cols)
+    else:  # fall back to the diagnostics stored with the predictions
+        inp = preds[["uid"] + diag_cols]
+    val = val.merge(inp, on="uid", how="left", validate="one_to_one")
+    assert val[diag_cols].notna().all().all(), "missing D1/D2 for some val uids"
 
-    res = analyse(preds)
+    meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
+    val = val.merge(meta, on="uid", how="left", validate="one_to_one").reset_index(drop=True)
+    val["val_part"] = assign_val_parts(val, seed=seed).values
+    return val
+
+
+def main() -> None:
+    cfg = load_config("configs/data.yaml", sys.argv[1] if len(sys.argv) > 1 else None); P = cfg["abs"]
+    res = analyse(load_val_frame(P, seed=cfg["split"]["seed"]))
     out = Path(P["semantic_report"]).with_name("semantic_analysis.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2))

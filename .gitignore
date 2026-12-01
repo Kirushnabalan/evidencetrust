@@ -19,9 +19,9 @@ dist/
 htmlcov/
 
 # Datasets, checkpoints & heavy artifacts (stored in Drive / D:/FYP/dataset)
-dataset/
-data/
-artifacts/
+/dataset/
+/data/
+/artifacts/
 *.parquet
 *.pt
 *.pth

@@ -17,12 +17,14 @@ out = Path(P["clean"]).with_name("semantic_inputs.parquet")
 if out.exists() and not retokenize:
     print("updating D1 v2 salient visibility on existing", out, "...")
     enc = pd.read_parquet(out)
+    code = enc[["uid"]].merge(df[["uid", "code"]], on="uid", how="left", validate="one_to_one")["code"]
+    assert code.notna().all(), "semantic_inputs has uids missing from clean.parquet - rerun with --retokenize"
     d1_raw = [round(d1_token_visibility(int(n)), 6) for n in enc["n_tokens"]]
     d1_sal = [
         round(d1_salient_visibility(c, int(ve), fallback=r), 6)
-        for c, ve, r in zip(df["code"], enc["visible_char_end"], d1_raw)
+        for c, ve, r in zip(code, enc["visible_char_end"], d1_raw)
     ]
-    n_sens = [n_sensitive_calls(c) for c in df["code"]]
+    n_sens = [n_sensitive_calls(c) for c in code]
     enc["d1_raw"] = d1_raw
     enc["d1"] = d1_sal
     enc["n_sensitive_calls"] = n_sens

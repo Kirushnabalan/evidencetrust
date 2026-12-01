@@ -69,17 +69,21 @@ dataset/
 - On truncated functions, CodeBERT only sees **$60.45\%$ of source tokens** ($\text{D1}_{\text{raw}}$), **$62.87\%$ of salient call-site weight** ($\text{D1}_{\text{v2}}$), and **$56.28\%$ of identifier co-occurrence pairs** ($\text{D2}$).
 
 ### 3.2 CodeBERT Baseline & Length-Shortcut Audit (`semantic.json` & `semantic_analysis.json`)
-Fine-tuning `microsoft/codebert-base` on the frozen `train` split and evaluating on `val` ($N = 6,113$, $351$ vulnerable, threshold $= 0.09$):
+**Protocol (preliminary, validation only — test set locked and never predicted):** `val` is split into two CVE-grouped, label-stratified halves (`assign_val_parts`, seed 42). The decision threshold is chosen on **val/select** ($N = 3,107$, $172$ vul) and metrics are reported on **val/report** ($N = 3,006$, $179$ vul). *Caveat:* the current checkpoint was selected on full `val` before this protocol existed; the next Colab run selects the epoch on val/select only.
 
-| Subset (`val`) | Functions ($N$) | Vulnerable | PR-AUC | ROC-AUC | F1 | Precision | Recall | Brier Score $\downarrow$ | False-Positive Rate |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **All Functions** | 6,113 | 351 ($5.74\%$) | `0.2830` | `0.7995` | `0.3402` | `0.3086` | `0.3789` | `0.0508` | $5.17\%$ |
-| **Non-Truncated ($\le 510$ tok)** | 5,227 | 222 ($4.25\%$) | `0.1802` | `0.7607` | `0.2421` | `0.2618` | `0.2252` | `0.0397` | **$2.82\%$** |
-| **Truncated ($> 510$ tok)** | 886 | 129 ($14.56\%$) | `0.4350` | `0.8110` | `0.4499` | `0.3458` | `0.6434` | **`0.1161`** | **$20.74\%$ ($7.36\times$)** |
+Fine-tuned `microsoft/codebert-base`, threshold $= 0.08$ (best F1 on val/select), metrics on **val/report**:
 
-- **Length-Shortcut Finding:** CodeBERT's predicted probability correlates strongly with token count (Spearman $\rho = 0.5726$), producing **$7.36\times$ more false alarms** on long truncated functions ($20.74\%$ vs. $2.82\%$) and a **$2.92\times$ worse Brier score** ($0.1161$ vs. $0.0397$), while still missing **$46 / 129$ ($35.7\%$) truncated vulnerabilities**.
-- **Error Accumulation Under Low Coverage:** CodeBERT's error rate is **$3.63\times$ higher** when $\text{D1} < 1.0$ ($22.81\%$ vs. $6.28\%$).
-- **Exploratory `H1` Signal (Semantic Branch Alone):** Using 5-fold out-of-fold predictions on `val` and a 1,000-iteration paired bootstrap, adding $\text{D1}/\text{D2}$ to confidence and length improves `Error AUPRC` by **`+0.0214`** ($95\%$ CI: $[+0.0077, +0.0348], p < 0.001$; `0.5159` $\rightarrow$ `0.5386`), while `Error AUROC` shifts slightly (`-0.0026`). Because semantic truncation diagnostics naturally overlap with function length, the primary reliability gain is designed to come from combining $\text{D1/D2}$ with structural graph diagnostics ($\text{D3/D4}$), cross-branch disagreement, and the selective review policy in Weeks 3–6.
+| Subset (val/report) | Functions ($N$) | Vulnerable | PR-AUC | ROC-AUC | F1 | Precision | Recall | Brier Score $\downarrow$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **All Functions** | 3,006 | 179 ($5.95\%$) | `0.3302` | `0.8078` | `0.3654` | `0.3274` | `0.4134` | `0.0498` |
+| **Non-Truncated ($\le 510$ tok)** | 2,690 | 115 | `0.1581` | `0.7579` | `0.2318` | `0.2288` | `0.2348` | `0.0405` |
+| **Truncated ($> 510$ tok)** | 316 | 64 | `0.5850` | `0.8289` | `0.5465` | `0.4352` | `0.7344` | **`0.1294`** |
+
+On val/select the same model scores PR-AUC `0.2489`, so a single half is noisy (±0.04); multi-seed runs with bootstrap CIs are planned.
+
+- **Length-Shortcut Finding (all val, threshold 0.08):** CodeBERT's predicted probability correlates strongly with token count (Spearman $\rho = 0.5726$), producing **$6.05\times$ more false alarms** on truncated functions ($22.85\%$ vs. $3.78\%$) and a **$2.92\times$ worse Brier score** ($0.1161$ vs. $0.0397$), while still missing **$40 / 129$ ($31.0\%$) truncated vulnerabilities**.
+- **Error Accumulation Under Low Coverage:** CodeBERT's error rate is **$3.37\times$ higher** when $\text{D1} < 1.0$ ($23.93\%$ vs. $7.09\%$).
+- **Exploratory `H1` Signal (Semantic Branch Alone, honest reading):** 5-fold out-of-fold error models on `val` + 1,000-iteration paired bootstrap. Adding $\text{D1}/\text{D2}$ to confidence + length raises `Error AUPRC` by **`+0.0157`** ($95\%$ CI $[+0.0021, +0.0306]$, $p = 0.015$; `0.5506` → `0.5665`), but against confidence alone the gain is **not significant** (`+0.0078`, CI $[-0.0043, +0.0211]$), `Error AUROC` is **significantly lower** (`-0.0038`, CI $[-0.0072, -0.0007]$), and at the 10% review budget errors caught are unchanged (369 vs 369). On truncated functions $\text{D1}_{\text{v2}}$ still correlates $-0.91$ (Spearman) with token count, so the semantic diagnostics alone are largely a length proxy. The reliability gain must therefore come from a stricter sink-only $\text{D1}$, the structural diagnostics ($\text{D3/D4}$), cross-branch disagreement and the review policy (Weeks 3–6); a null result will be reported as such.
 
 ---
 
@@ -114,7 +118,8 @@ evidencetrust/
 └── tests/
     ├── test_data.py                  # Unit tests for loader, comment stripping, deduplication & zero-leakage split
     ├── test_semantic_diag.py         # Unit tests for D1_raw, D1 v2 salient sink visibility & D2 co-visibility
-    └── test_semantic_model.py        # Unit tests for [CLS]/[SEP] padding, stratified metrics & predict_one()
+    ├── test_semantic_model.py        # Unit tests for [CLS]/[SEP] padding, stratified metrics & predict_one()
+    └── test_protocol.py              # Locked-test guard, CVE-disjoint val select/report halves, analysis protocol
 ```
 
 ---

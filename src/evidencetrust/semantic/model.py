@@ -25,7 +25,8 @@ def pad_batch(id_lists: list[list[int]], max_tokens: int = MAX_TOKENS) -> tuple[
 
 def best_f1_threshold(y_true: np.ndarray, probs: np.ndarray) -> float:
     best_t, best_f1 = 0.5, -1.0
-    for t in np.linspace(0.05, 0.90, 86):
+    # 0.01 floor: with pos_weight≈15 the best threshold can sit well below 0.05
+    for t in np.linspace(0.01, 0.90, 90):
         f1 = f1_score(y_true, (probs >= t).astype(int), zero_division=0)
         if f1 > best_f1:
             best_f1, best_t = float(f1), float(t)

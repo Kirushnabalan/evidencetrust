@@ -23,7 +23,7 @@ def test_eval_metrics_splits_truncated_vs_non_truncated():
     # Non-truncated vulnerable samples (0.85, 0.9) are caught at 0.5; truncated ones (0.3, 0.25) are missed
     assert res["non_truncated"]["recall"] == 1.0
     assert res["truncated"]["recall"] == 0.0
-    assert 0.05 <= best_f1_threshold(y, p) <= 0.90
+    assert 0.01 <= best_f1_threshold(y, p) <= 0.90
 
 
 def test_predict_one_returns_diagnostics_and_handles_truncation():

@@ -45,6 +45,27 @@ def summary(df, split, group_by="cve_id") -> dict:
     return out
 
 
+LOCKED_SPLIT = "test"
+
+
+def exclude_locked(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop the locked test split. Every pre-freeze script must call this before inference or analysis."""
+    return df[df["split"] != LOCKED_SPLIT].reset_index(drop=True)
+
+
+def assign_val_parts(val_df: pd.DataFrame, seed: int = 42, group_by: str = "cve_id") -> pd.Series:
+    """Split val into two CVE-grouped, label-stratified halves:
+      'select' -> choose checkpoint / threshold / calibration
+      'report' -> report preliminary metrics with those choices fixed
+    Deterministic for a given seed, so it never needs to be saved to be reproduced."""
+    groups = make_groups(val_df, group_by)
+    sgkf = StratifiedGroupKFold(n_splits=2, shuffle=True, random_state=seed)
+    part = np.empty(len(val_df), dtype=object)
+    for k, (_, idx) in enumerate(sgkf.split(val_df, val_df["label"], groups)):
+        part[idx] = "select" if k == 0 else "report"
+    return pd.Series(part, index=val_df.index, name="val_part")
+
+
 def save_splits(df, split, out_dir, info) -> None:
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     for s in ("train", "val", "test"):
