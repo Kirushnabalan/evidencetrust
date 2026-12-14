@@ -1,0 +1,46 @@
+{
+  "manifest_version": "v2.0-dec2026",
+  "raw": {
+    "total": 41949,
+    "vul": 2433,
+    "non_vul": 39516,
+    "repos": 362,
+    "cves": 775,
+    "cwes": 115,
+    "commits": 902,
+    "with_graph_path": 41949,
+    "check": {
+      "total": "OK",
+      "vul": "OK",
+      "non_vul": "OK",
+      "repos": "OK",
+      "cves": "OK"
+    }
+  },
+  "dedup": {
+    "input": 41949,
+    "output": 40570,
+    "removed_exact_duplicates": 1351,
+    "removed_duplicates_vul": 102,
+    "removed_label_conflicts": 28,
+    "conflict_groups": 11,
+    "output_vul": 2318,
+    "output_non_vul": 38252,
+    "output_vul_ratio": 0.0571
+  },
+  "delta_vs_1dec_baseline": {
+    "baseline_n": 40578,
+    "corrected_n": 40570,
+    "removed_uids_count": 8,
+    "removed_uids": [
+      "0498fa2d1d0f6304",
+      "24aff9888f448a31",
+      "490f2cf63010bc1b",
+      "57e20bad0191e2c2",
+      "8661feee23b25932",
+      "88fef29dde282c2b",
+      "98490f2eb5f6090e",
+      "ae71646899215a85"
+    ]
+  }
+}

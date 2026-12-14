@@ -4,7 +4,7 @@ import random
 import pandas as pd
 import pytest
 
-from evidencetrust.data.dedup import deduplicate, normalise
+from evidencetrust.data.dedup import code_hash, deduplicate, normalise
 from evidencetrust.data.load_megavul import load_records, summarise, to_frame
 from evidencetrust.data.split import assign_splits, make_groups, summary
 
@@ -43,6 +43,28 @@ def test_normalise_strips_comments_not_strings():
     assert '"http://x"' in normalise(a)
 
 
+def test_normalise_preserves_whitespace_inside_string_and_char_literals():
+    # Regression test for Bug #1: distinct whitespace inside literals must NOT collapse to identical code
+    a = 'String f() { return "a  b"; }'
+    b = 'String f() { return "a b"; }'
+    assert normalise(a) != normalise(b)
+    assert code_hash(a) != code_hash(b)
+
+    # Java text blocks, escaped strings, char literals, and comment boundaries (D04 / XD03 / XD04)
+    tb1 = 'String f() { return """hello   world"""; }'
+    tb2 = 'String f() { return """hello world"""; }'
+    assert code_hash(tb1) != code_hash(tb2)
+    assert normalise('String f() { return "__STR0__"; }') == 'String f() { return "__STR0__"; }'
+    esc1 = r'String f() { return "a\"  /* not comment */  b"; } // trailing'
+    esc2 = r'String f() { return "a\" /* not comment */ b"; }'
+    assert code_hash(esc1) != code_hash(esc2)
+    assert "trailing" not in normalise(esc1)
+    assert "not comment" in normalise(esc1)
+    ch1 = r"char f() { return '\''; }"
+    ch2 = r"char f() { return '\"'; }"
+    assert code_hash(ch1) != code_hash(ch2)
+
+
 def test_dedup_conflicts_dropped():
     d = pd.DataFrame({"code": ["int a(){}", "int  a(){}", "int b(){}", "int b(){} // x", "int c(){}"],
                       "label": [0, 0, 1, 0, 1]})
@@ -55,12 +77,23 @@ def test_dedup_conflicts_dropped():
 def test_split_no_leakage_and_deterministic(df):
     split = assign_splits(df, seed=42); info = summary(df, split)
     assert sum(info["group_overlap"].values()) == 0
+    assert {"cve_overlap", "commit_overlap", "repo_overlap"} <= set(info.keys())
     assert 0.6 < info["train"]["share"] < 0.8
     assert all(info[s]["vul"] > 0 for s in ("train", "val", "test"))
     assert (assign_splits(df, seed=42) == split).all()
 
 
-def test_groups_fallback_when_cve_missing(df):
-    d = df.copy(); d.loc[d.index[:10], "cve_id"] = None
-    g = make_groups(d)
-    assert g.notna().all() and g.iloc[0].startswith("fb_")
+def test_groups_fallback_when_cve_and_commit_missing():
+    # Regression test for Bug #2: missing CVE + missing commit must fall back to distinct repos/uids, NEVER 'fb_None'
+    d = pd.DataFrame({
+        "cve_id": [None, None, None],
+        "commit": [None, None, None],
+        "repo": ["org/repoA", "org/repoB", None],
+        "uid": ["u1", "u2", "u3"],
+    })
+    g = make_groups(d, group_by="cve_id")
+    assert g.nunique() == 3
+    assert "fb_None" not in set(g)
+    assert g.iloc[0] == "fb_repo_org/repoa"
+    assert g.iloc[1] == "fb_repo_org/repob"
+    assert g.iloc[2] == "fb_uid_u3"

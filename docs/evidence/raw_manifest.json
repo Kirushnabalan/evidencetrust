@@ -1,0 +1,23 @@
+{
+  "task_id": "D10",
+  "file": "megavul.json",
+  "bytes": 215554178,
+  "sha256": "32bfb057d60c25146718e90e083c210cc826e0ee9fc43b1fdd9a1d5957d62a52",
+  "summary": {
+    "total": 41949,
+    "vul": 2433,
+    "non_vul": 39516,
+    "repos": 362,
+    "cves": 775,
+    "cwes": 115,
+    "commits": 902,
+    "with_graph_path": 41949,
+    "check": {
+      "total": "OK",
+      "vul": "OK",
+      "non_vul": "OK",
+      "repos": "OK",
+      "cves": "OK"
+    }
+  }
+}

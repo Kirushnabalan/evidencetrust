@@ -1,0 +1,30 @@
+{
+  "task_id": "T01",
+  "representative_uid": "bac5e055ebdccf0f",
+  "raw_graph_source": "D:/FYP/dataset/raw/megavul_graph/ (Joern javasrc2cpg JSON)",
+  "sample_node_count": 197,
+  "sample_edge_count": 849,
+  "node_fields": [
+    "_label", "argumentIndex", "astParentFullName", "astParentType", "code",
+    "columnNumber", "columnNumberEnd", "content", "controlStructureType",
+    "dispatchType", "dynamicTypeHintFullName", "evaluationStrategy", "filename",
+    "fullName", "id", "index", "inheritsFromTypeFullName", "isExternal",
+    "isVariadic", "language", "lineNumber", "lineNumberEnd", "methodFullName",
+    "modifierType", "name", "order", "overlays", "parserTypeName",
+    "possibleTypes", "root", "signature", "typeDeclFullName", "typeFullName", "version"
+  ],
+  "location_fields": ["lineNumber", "lineNumberEnd", "columnNumber", "columnNumberEnd", "order"],
+  "edge_fields": ["etype", "inNode", "outNode", "variable"],
+  "sample_node_labels": [
+    "ANNOTATION", "BINDING", "BLOCK", "CALL", "CONTROL_STRUCTURE", "FILE",
+    "IDENTIFIER", "LITERAL", "LOCAL", "META_DATA", "METHOD",
+    "METHOD_PARAMETER_IN", "METHOD_PARAMETER_OUT", "METHOD_RETURN",
+    "MODIFIER", "NAMESPACE", "NAMESPACE_BLOCK", "RETURN", "TYPE", "TYPE_DECL"
+  ],
+  "sample_edge_types": [
+    "ARGUMENT", "AST", "BINDS", "CALL", "CDG", "CFG", "CONDITION", "CONTAINS",
+    "DOMINATE", "EVAL_TYPE", "INHERITS_FROM", "PARAMETER_LINK",
+    "POST_DOMINATE", "REACHING_DEF", "RECEIVER", "REF", "SOURCE_FILE"
+  ],
+  "wrapper_convention": "MegaVul wraps each isolated Java function in `public class Main {\\n <func> \\n}`, placing TYPE_DECL Main at lineNumber=1 and source line 1 at lineNumber=2 (source_line = lineNumber - 1)."
+}

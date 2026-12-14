@@ -1,0 +1,51 @@
+{
+  "task_id": "D17/D17B",
+  "test_rows_included": 0,
+  "roles": {
+    "base_train": {
+      "n_dev": 28363,
+      "n_pilot_after_quarantine": 28363,
+      "vul_pilot": 1622,
+      "vul_rate_pilot": 0.0572,
+      "cves": 548,
+      "truncated_sem_share": 0.1429,
+      "truncated_str_share": 0.114
+    },
+    "select": {
+      "n_dev": 1499,
+      "n_pilot_after_quarantine": 1491,
+      "vul_pilot": 89,
+      "vul_rate_pilot": 0.0597,
+      "cves": 27,
+      "truncated_sem_share": 0.1643,
+      "truncated_str_share": 0.1415
+    },
+    "fusion_fit": {
+      "n_dev": 1530,
+      "n_pilot_after_quarantine": 1521,
+      "vul_pilot": 87,
+      "vul_rate_pilot": 0.0572,
+      "cves": 29,
+      "truncated_sem_share": 0.1335,
+      "truncated_str_share": 0.0868
+    },
+    "calibrate_tune": {
+      "n_dev": 1522,
+      "n_pilot_after_quarantine": 1508,
+      "vul_pilot": 88,
+      "vul_rate_pilot": 0.0584,
+      "cves": 23,
+      "truncated_sem_share": 0.1373,
+      "truncated_str_share": 0.1068
+    },
+    "pilot_assess": {
+      "n_dev": 1531,
+      "n_pilot_after_quarantine": 1523,
+      "vul_pilot": 85,
+      "vul_rate_pilot": 0.0558,
+      "cves": 30,
+      "truncated_sem_share": 0.1353,
+      "truncated_str_share": 0.1051
+    }
+  }
+}

@@ -22,8 +22,9 @@ def main():
 
     cfg = load_config(a.config, a.drive_root); P = cfg["abs"]; sp = cfg["split"]
     set_seed(sp["seed"])
-    if (Path(P["splits_dir"]) / "test_ids.csv").exists() and not a.force:
-        sys.exit("Split already frozen. Use --force only if you really mean to re-split (test set!).")
+    splits_dir = Path(P["splits_dir"])
+    if ((splits_dir / "test_ids.csv").exists() or (splits_dir / "split_manifest.json").exists()) and not a.force:
+        sys.exit("Split/manifest already frozen. Use --force with a new manifest version only if you intend to re-split.")
 
     print("1/4 loading", P["raw_json"])
     raw = to_frame(load_records(P["raw_json"]))

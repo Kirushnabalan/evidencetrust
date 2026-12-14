@@ -1,6 +1,6 @@
 """Deduplicate by normalised code hash.
-  same code ,same label     
-  same code ,different label , drop all copies 
+  same code, same label      -> keep one copy
+  same code, different label -> drop all copies
 """
 from __future__ import annotations
 
@@ -11,27 +11,39 @@ import pandas as pd
 
 _BLOCK = re.compile(r"/\*.*?\*/", re.S)
 _LINE = re.compile(r"//[^\n]*")
-_STR = re.compile(r'"(?:\\.|[^"\\])*"')
+# Protect Java text blocks ("""..."""), string literals ("..."), and char literals ('...')
+_LIT = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _WS = re.compile(r"\s+")
 
 
+def _unique_sentinel(code: str) -> str:
+    tag = "\x00ETLIT"
+    while tag in code:
+        tag += "_"
+    return tag
+
+
 def normalise(code: str) -> str:
-    strings: list[str] = []
+    """Strip comments and collapse non-literal whitespace while preserving exact literal contents."""
+    literals: list[str] = []
+    tag = _unique_sentinel(code)
 
-    def keep(m):
-        strings.append(m.group(0))
-        return f"__STR{len(strings) - 1}__"
+    def keep(m: re.Match) -> str:
+        idx = len(literals)
+        literals.append(m.group(0))
+        return f"{tag}{idx}\x00"
 
-    c = _STR.sub(keep, code)          # protect "http://..." inside strings
+    c = _LIT.sub(keep, code)          # protect text blocks, strings ("http://...", "a  b"), and chars
     c = _BLOCK.sub(" ", c)
     c = _LINE.sub(" ", c)
-    for i, s in enumerate(strings):
-        c = c.replace(f"__STR{i}__", s)
-    return _WS.sub(" ", c).strip()
+    c = _WS.sub(" ", c).strip()       # collapse whitespace BEFORE restoring literals!
+    for i, lit in enumerate(literals):
+        c = c.replace(f"{tag}{i}\x00", lit)
+    return c
 
 
 def code_hash(code: str) -> str:
-    return hashlib.sha1(normalise(code).encode()).hexdigest()
+    return hashlib.sha1(normalise(code).encode("utf-8")).hexdigest()
 
 
 def deduplicate(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:

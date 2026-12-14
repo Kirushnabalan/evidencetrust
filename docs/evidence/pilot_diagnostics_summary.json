@@ -1,0 +1,52 @@
+{
+  "pilot_n": 34406,
+  "d1": {
+    "d1_raw_mean": 0.9438,
+    "d1_call_state": {
+      "ok": 28937,
+      "not_applicable": 5469
+    },
+    "d1_sink_state": {
+      "not_applicable": 30674,
+      "ok": 3732
+    },
+    "n_omitted_sinks_total": 1642
+  },
+  "d2": {
+    "d2_orig_state": {
+      "ok": 28939,
+      "not_applicable": 5467
+    },
+    "d2_defuse_state": {
+      "ok": 26212,
+      "not_applicable": 8194
+    },
+    "d2_sink_defuse_state": {
+      "not_applicable": 31483,
+      "ok": 2923
+    }
+  },
+  "d3": {
+    "d3_extract_mean": 0.9999,
+    "d3_convert_mean": 0.9593,
+    "d3_stmt_state": {
+      "ok": 33311,
+      "not_applicable": 1095
+    },
+    "d3_sink_state": {
+      "not_applicable": 30674,
+      "ok": 3732
+    }
+  },
+  "d4": {
+    "d4_mean": 0.957,
+    "d4_state": {
+      "ok": 34406
+    },
+    "d4_critical_mean": 0.8602,
+    "d4_critical_state": {
+      "not_applicable": 29513,
+      "ok": 4893
+    }
+  }
+}

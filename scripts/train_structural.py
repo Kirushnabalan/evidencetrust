@@ -1,0 +1,221 @@
+"""Train Multi-Relational R-GCN structural detector on frozen base_train split and export tracker evidence (R08-R11).
+
+Protocol (test set stays locked; uses group-separated dev_roles from Data Gate D17/D17B):
+  base_train      -> fit MultiRelationalRGCN
+  select          -> choose best epoch checkpoint (PR-AUC)
+  calibrate_tune  -> choose operating threshold (best F1)
+  pilot_assess    -> clean held-out development pilot metrics (never touched by fitting/tuning)
+  test            -> never loaded for inference before the final freeze
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from evidencetrust.data.split import assign_dev_roles, assign_val_parts, exclude_locked
+from evidencetrust.semantic.model import best_f1_threshold, eval_metrics
+from evidencetrust.structural.model import extract_graph_records, predict_batches, train_rgcn
+from evidencetrust.utils.config import load_config, set_seed
+
+KEEP_PRED_COLS = [
+    "uid",
+    "split",
+    "dev_role",
+    "label",
+    "graph_missing",
+    "graph_valid",
+    "graph_state",
+    "n_nodes_ref",
+    "n_nodes_kept",
+    "node_truncated",
+    "n_edges_ref",
+    "n_edges_kept",
+    "n_critical_edges_ref",
+    "n_critical_edges_kept",
+    "d3_raw",
+    "d3",
+    "d3_sink",
+    "d3_extract",
+    "d3_convert",
+    "d3_stmt_state",
+    "d3_sink_stmt",
+    "d3_sink_state",
+    "d4",
+    "d4_state",
+    "d4_critical",
+    "d4_critical_state",
+    "n_unmapped_sinks",
+]
+
+
+def main() -> None:
+    t0 = time.perf_counter()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="configs/data.yaml")
+    ap.add_argument("--drive-root", default=None)
+    ap.add_argument("--epochs", type=int, default=None)
+    ap.add_argument("--batch-size", type=int, default=None)
+    ap.add_argument("--hidden-dim", type=int, default=None)
+    ap.add_argument("--num-layers", type=int, default=None)
+    ap.add_argument("--dropout", type=float, default=None)
+    ap.add_argument("--lr", type=float, default=None)
+    ap.add_argument("--patience", type=int, default=None)
+    a = ap.parse_args()
+
+    cfg = load_config(a.config, a.drive_root)
+    P = cfg["abs"]
+    sc = cfg["structural"]
+    seed = int(sc["seed"])
+    set_seed(seed)
+
+    epochs = int(a.epochs or sc["epochs"])
+    bs = int(a.batch_size or sc["batch_size"])
+    hidden_dim = int(a.hidden_dim or sc["hidden_dim"])
+    num_layers = int(a.num_layers or sc["num_layers"])
+    dropout = float(a.dropout if a.dropout is not None else sc["dropout"])
+    lr = float(a.lr or sc["lr"])
+    weight_decay = float(sc["weight_decay"])
+    patience = int(a.patience or sc["patience"])
+
+    tracker_dir = Path(cfg["drive_root"]) / "artifacts" / "tracker"
+    tracker_dir.mkdir(parents=True, exist_ok=True)
+
+    df = exclude_locked(pd.read_parquet(P["structural_inputs"]))
+    meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
+    df = df.merge(meta, on="uid", how="left", validate="one_to_one")
+
+    # Prefer frozen pilot_cohort.csv (non-quarantined, zero visible-hash overlap across roles)
+    pilot_path = tracker_dir / "pilot_cohort.csv"
+    if pilot_path.exists():
+        pilot = pd.read_csv(pilot_path, usecols=["uid", "dev_role"])
+        df = df.merge(pilot, on="uid", how="inner", validate="one_to_one")
+        cohort_source = str(pilot_path.name)
+    else:
+        df["dev_role"] = assign_dev_roles(df, seed=cfg["split"]["seed"], group_by=cfg["split"]["group_by"]).values
+        cohort_source = "computed_assign_dev_roles"
+
+    assert not (df["split"] == "test").any(), "test rows must never enter structural training"
+
+    tr = df[(df["dev_role"] == "base_train") & (df["graph_valid"])].reset_index(drop=True)
+    va_sel = df[(df["dev_role"] == "select") & (df["graph_valid"])].reset_index(drop=True)
+    va_cal = df[df["dev_role"] == "calibrate_tune"].reset_index(drop=True)
+    va_ass = df[df["dev_role"] == "pilot_assess"].reset_index(drop=True)
+    print(
+        f"training MultiRelationalRGCN ({cohort_source}, hidden={hidden_dim}, layers={num_layers}, dropout={dropout}) "
+        f"on {len(tr)} valid base_train graphs (select={len(va_sel)}, calibrate_tune={len(va_cal)}, pilot_assess={len(va_ass)}, test locked)...",
+        flush=True,
+    )
+
+    model, history = train_rgcn(
+        tr,
+        va_sel,
+        ckpt_path=P["structural_ckpt"],
+        hidden_dim=hidden_dim,
+        num_layers=num_layers,
+        dropout=dropout,
+        batch_size=bs,
+        lr=lr,
+        weight_decay=weight_decay,
+        epochs=epochs,
+        patience=patience,
+        seed=seed,
+    )
+
+    print("extracting structural logits & 128-dim graph embeddings for dev cohort only (test locked)...", flush=True)
+    all_records = extract_graph_records(df)
+    logits, probs, embs = predict_batches(model, all_records, batch_size=bs * 2)
+    assert np.isfinite(logits).all(), "non-finite structural logits detected"
+    assert np.isfinite(embs).all(), "non-finite structural embeddings detected"
+
+    keep_cols = [c for c in KEEP_PRED_COLS if c in df.columns]
+    preds = df[keep_cols].copy()
+    preds["str_available"] = preds["graph_valid"].astype(bool)
+    preds["logit_str"] = np.where(preds["str_available"], logits, np.nan).astype(np.float32)
+    preds["prob_str"] = np.where(preds["str_available"], probs, np.nan).astype(np.float32)
+
+    va_only = df[df["split"] == "val"].reset_index(drop=True)
+    va_only["val_part"] = assign_val_parts(va_only, seed=cfg["split"]["seed"]).values
+    preds = preds.merge(va_only[["uid", "val_part"]], on="uid", how="left", sort=False)
+    assert (preds["uid"].to_numpy() == df["uid"].to_numpy()).all(), "uid order mismatch between preds and embeddings"
+    assert not (preds["split"] == "test").any(), "test predictions must not be written before the final freeze"
+
+    # Backward-compatible structural.parquet + structural_embs.npz
+    preds_path = Path(P["structural_preds"])
+    preds_path.parent.mkdir(parents=True, exist_ok=True)
+    preds.to_parquet(preds_path, index=False)
+
+    emb_npz = preds_path.with_name("structural_embs.npz")
+    np.savez_compressed(
+        emb_npz,
+        uid=preds["uid"].to_numpy(dtype=str),
+        split=preds["split"].to_numpy(dtype=str),
+        dev_role=preds["dev_role"].to_numpy(dtype=str),
+        str_available=preds["str_available"].to_numpy(dtype=bool),
+        emb=embs.astype(np.float16),
+    )
+
+    # Exact Supervisor Tracker Artifacts (R08, R09, R10, R11)
+    (tracker_dir / "training_history.json").write_text(
+        json.dumps({"task_id": "R08", "cohort_source": cohort_source, "history": history}, indent=2),
+        encoding="utf-8",
+    )
+    preds[["uid", "split", "dev_role", "label", "graph_valid", "str_available", "logit_str", "prob_str"]].to_parquet(
+        tracker_dir / "structural_logits.parquet", index=False
+    )
+    emb_df = pd.DataFrame({
+        "uid": preds["uid"].to_numpy(),
+        "split": preds["split"].to_numpy(),
+        "dev_role": preds["dev_role"].to_numpy(),
+        "str_available": preds["str_available"].to_numpy(dtype=bool),
+        "emb": [row.astype(np.float32).tolist() if ok else None for row, ok in zip(embs, preds["str_available"])],
+    })
+    emb_df.to_parquet(tracker_dir / "structural_embeddings.parquet", index=False)
+
+    # Metrics on available graphs: threshold chosen on calibrate_tune; reported on pilot_assess & val_non_select
+    avail = preds[preds["str_available"]]
+    cal = avail[avail["dev_role"] == "calibrate_tune"]
+    ass = avail[avail["dev_role"] == "pilot_assess"]
+    non_sel = avail[(avail["split"] == "val") & (avail["dev_role"] != "select")]
+    sel = avail[avail["dev_role"] == "select"]
+    thr = best_f1_threshold(cal["label"].to_numpy(), cal["prob_str"].to_numpy())
+
+    report = {
+        "task_id": "R11",
+        "cohort_source": cohort_source,
+        "runtime_seconds": round(time.perf_counter() - t0, 2),
+        "config": {
+            **sc,
+            "epochs": epochs,
+            "batch_size": bs,
+            "hidden_dim": hidden_dim,
+            "num_layers": num_layers,
+            "dropout": dropout,
+            "lr": lr,
+            "patience": patience,
+            "bidirectional": True,
+        },
+        "protocol": "epoch chosen on dev_role='select'; threshold on 'calibrate_tune'; headline reported on 'pilot_assess'; test locked",
+        "threshold_from_calibrate_tune": thr,
+        "history": history,
+        "dev_select": eval_metrics(sel["label"].to_numpy(), sel["prob_str"].to_numpy(), truncated=sel["node_truncated"].to_numpy(), threshold=thr),
+        "dev_calibrate_tune": eval_metrics(cal["label"].to_numpy(), cal["prob_str"].to_numpy(), truncated=cal["node_truncated"].to_numpy(), threshold=thr),
+        "dev_pilot_assess": eval_metrics(ass["label"].to_numpy(), ass["prob_str"].to_numpy(), truncated=ass["node_truncated"].to_numpy(), threshold=thr),
+        "dev_val_non_select": eval_metrics(non_sel["label"].to_numpy(), non_sel["prob_str"].to_numpy(), truncated=non_sel["node_truncated"].to_numpy(), threshold=thr),
+    }
+
+    rep_path = Path(P["structural_report"])
+    rep_path.parent.mkdir(parents=True, exist_ok=True)
+    rep_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (tracker_dir / "structural_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    print(json.dumps(report["dev_pilot_assess"], indent=2), flush=True)
+    print("saved ->", preds_path, ",", emb_npz, "and tracker R08-R11 artifacts in", tracker_dir, flush=True)
+
+
+if __name__ == "__main__":
+    main()

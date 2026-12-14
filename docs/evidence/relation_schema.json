@@ -1,0 +1,33 @@
+{
+  "task_id": "T07",
+  "source_module": "src/evidencetrust/structural/cpg.py",
+  "relation_types": [
+    {"id": 0, "name": "AST", "reverse_id": 5, "critical": false},
+    {"id": 1, "name": "CFG", "reverse_id": 6, "critical": false},
+    {"id": 2, "name": "CDG", "reverse_id": 7, "critical": true},
+    {"id": 3, "name": "REACHING_DEF", "reverse_id": 8, "critical": true},
+    {"id": 4, "name": "CALL", "reverse_id": 9, "critical": true}
+  ],
+  "num_base_relations": 5,
+  "num_directed_relations_in_rgcn": 10,
+  "node_labels": [
+    {"id": 0, "label": "METHOD"},
+    {"id": 1, "label": "METHOD_PARAMETER_IN"},
+    {"id": 2, "label": "METHOD_PARAMETER_OUT"},
+    {"id": 3, "label": "METHOD_RETURN"},
+    {"id": 4, "label": "BLOCK"},
+    {"id": 5, "label": "CALL"},
+    {"id": 6, "label": "CONTROL_STRUCTURE"},
+    {"id": 7, "label": "IDENTIFIER"},
+    {"id": 8, "label": "LITERAL"},
+    {"id": 9, "label": "LOCAL"},
+    {"id": 10, "label": "RETURN"},
+    {"id": 11, "label": "FIELD_IDENTIFIER"},
+    {"id": 12, "label": "JUMP_TARGET"},
+    {"id": 13, "label": "MODIFIER"},
+    {"id": 14, "label": "UNKNOWN"}
+  ],
+  "token_hash_buckets": 2048,
+  "max_nodes_config_key": "configs/data.yaml::structural.max_nodes",
+  "default_max_nodes": 128
+}

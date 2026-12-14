@@ -4,7 +4,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import average_precision_score, brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    brier_score_loss,
+    f1_score,
+    matthews_corrcoef,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 from evidencetrust.semantic.tokenize import CODEBERT, MAX_TOKENS, encode_one, get_tokenizer
 
@@ -38,15 +46,22 @@ def _metrics_block(y: np.ndarray, p: np.ndarray, thr: float) -> dict:
     p = np.asarray(p, dtype=float)
     pred = (p >= thr).astype(int)
     has_both = len(np.unique(y)) > 1
+    tp = int(((pred == 1) & (y == 1)).sum())
+    fp = int(((pred == 1) & (y == 0)).sum())
+    tn = int(((pred == 0) & (y == 0)).sum())
+    fn = int(((pred == 0) & (y == 1)).sum())
+    mcc = float(matthews_corrcoef(y, pred)) if (has_both and len(np.unique(pred)) > 1) else 0.0
     return {
         "n": int(len(y)),
         "vul": int(y.sum()),
         "pr_auc": round(float(average_precision_score(y, p)), 4) if has_both else 0.0,
         "roc_auc": round(float(roc_auc_score(y, p)), 4) if has_both else 0.5,
+        "mcc": round(mcc, 4),
         "f1": round(float(f1_score(y, pred, zero_division=0)), 4),
         "precision": round(float(precision_score(y, pred, zero_division=0)), 4),
         "recall": round(float(recall_score(y, pred, zero_division=0)), 4),
         "brier": round(float(brier_score_loss(y, np.clip(p, 0.0, 1.0))), 4),
+        "confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
     }
 
 

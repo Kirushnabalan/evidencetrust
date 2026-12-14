@@ -1,0 +1,25 @@
+{
+  "task_id": "D18",
+  "manifest_version": "v2.0-dec2026",
+  "frozen_at_utc": "2026-12-12T04:27:10Z",
+  "group_by": "cve_id",
+  "seed": 42,
+  "n_total": 40570,
+  "n_train": 28363,
+  "n_val": 6082,
+  "n_test_locked": 6125,
+  "n_pilot_cohort_dev": 34406,
+  "sha256": {
+    "megavul_raw_json": "32bfb057d60c25146718e90e083c210cc826e0ee9fc43b1fdd9a1d5957d62a52",
+    "clean_parquet": "9862e89df340f50b6bd747beab915bc83141523b0f1a8dc284383eceee4a4fcc",
+    "train_ids_csv": "89c5cd340403fa8c179a2418628ef9054b2acff4dad82879c6ef3457b5bf0e3d",
+    "val_ids_csv": "b396a54235d4f6c4eb992b6e7dfba50ea42c7fcd2745fdd75c48e04147bbc38d",
+    "test_ids_csv": "8f099d634bccc33120155e5aedb7e729c5ce09dea3c7d161e805d3b509ac7a05",
+    "split_summary_json": "cf121d49db1f3132c6a466bbaa287d0c321431e2ec75ba8e33986eb93078a4e4",
+    "semantic_inputs_parquet": "a3e92fb7a153c9b8da66f449f5b95ed5dc8932412a42930e0bba08fce5e52975",
+    "structural_inputs_parquet": "11b3e79b31a0f1bd7011972278e125cbaaf2e3dc66d639609ebb89ca4b1ff496",
+    "dev_roles_csv": "72b0858b8dfe86b2243cde007456d3b9706cc53081c3860144cf03c082051c17",
+    "visible_hash_audit_csv": "b07033dc364f3deddfc689c574fcbe479517827fea036d24210c72d4ecbc88a6",
+    "pilot_cohort_csv": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6"
+  }
+}

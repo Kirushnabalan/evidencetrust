@@ -1,0 +1,25 @@
+{
+  "task_id": "S03",
+  "model_name": "microsoft/codebert-base",
+  "tokenizer_architecture": "RoBERTa BPE (AutoTokenizer.from_pretrained('microsoft/codebert-base'))",
+  "max_sequence_length": 512,
+  "max_source_tokens": 510,
+  "special_tokens": {
+    "cls_id": 0,
+    "pad_id": 1,
+    "sep_id": 2,
+    "framing": "[CLS] + source_tokens[:510] + [SEP], right-padded with [PAD] to batch max <= 512"
+  },
+  "truncation_policy": "prefix_truncation (keep first 510 source subword tokens; tail tokens beyond 510 are omitted and logged via visible_char_end, D1, and D2)",
+  "config_source": "configs/data.yaml::semantic.max_tokens",
+  "training_hyperparameters": {
+    "batch_size": 16,
+    "lr": 2.0e-5,
+    "weight_decay": 0.01,
+    "epochs": 4,
+    "patience": 2,
+    "loss": "BCEWithLogitsLoss(pos_weight=min(15.0, n_neg / n_pos))",
+    "seed": 42
+  },
+  "selection_protocol": "Best epoch checkpoint selected strictly on development selection role (val_select); threshold frozen on calibrate_tune; test split locked and excluded."
+}

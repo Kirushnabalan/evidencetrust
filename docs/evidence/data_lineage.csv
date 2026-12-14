@@ -1,0 +1,5 @@
+stage,n_records,n_vul,n_non_vul,status,notes
+raw_megavul_java,41949,2433.0,39516.0,verified,Official MegaVul-Java JSON (SHA-256: 32bfb057d60c2514...)
+historical_proposal_draft_40696,40696,,,unknown_historical_draft_superseded,Earlier pre-conflict-removal presentation figure; exact script state not preserved in Git; superseded by reproducible pipeline below.
+baseline_1dec_fa20e3f,40578,2318.0,38260.0,superseded_pre_fix,"Commit fa20e3f dedup (1,343 exact dups + 28 label conflicts removed; pre-fix literal whitespace/char handling)."
+corrected_dec2026_v2,40570,2318.0,38252.0,active_frozen,"Corrected literal/text-block/char-preserving dedup (1,351 exact dups + 28 conflicts removed; 8 additional non-vul Android duplicates caught vs fa20e3f)."

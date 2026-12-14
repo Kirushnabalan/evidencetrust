@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from evidencetrust.diagnostics.semantic import (d1_salient_visibility, d1_token_visibility, d2_context_covisibility,
-                                                n_sensitive_calls, visible_lines)
+from evidencetrust.diagnostics.semantic import compute_semantic_diagnostics, visible_lines
 
 CODEBERT = "microsoft/codebert-base"
 MAX_TOKENS = 510  # + [CLS] + [SEP] = 512
@@ -21,7 +20,7 @@ def encode_one(code: str, offsets: list[tuple[int, int]], ids: list[int], max_to
     kept = min(n, max_tokens)
     vis_end = len(code) if n <= max_tokens else offsets[kept - 1][1]
     vl, tl = visible_lines(code, vis_end)
-    d1_raw = d1_token_visibility(n, max_tokens)
+    sem_diag = compute_semantic_diagnostics(code, n_tokens=n, visible_char_end=int(vis_end), max_tokens=max_tokens)
     return {
         "input_ids": ids[:kept],
         "n_tokens": n,
@@ -30,10 +29,7 @@ def encode_one(code: str, offsets: list[tuple[int, int]], ids: list[int], max_to
         "visible_char_end": int(vis_end),
         "visible_lines": vl,
         "total_lines": tl,
-        "d1_raw": round(d1_raw, 6),                                   # plain token share (length)
-        "d1": round(d1_salient_visibility(code, vis_end, fallback=d1_raw), 6),  # D1 v2: salient visibility
-        "d2": round(d2_context_covisibility(code, vis_end), 6),
-        "n_sensitive_calls": n_sensitive_calls(code),
+        **sem_diag,
     }
 
 

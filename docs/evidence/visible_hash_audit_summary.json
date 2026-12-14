@@ -1,0 +1,17 @@
+{
+  "task_id": "D17A",
+  "total_dev_rows": 34445,
+  "unique_vis_sem_hashes": 34406,
+  "unique_vis_str_hashes": 34128,
+  "cross_role_sem_hashes_before_quarantine": 13,
+  "cross_role_str_hashes_before_quarantine": 27,
+  "quarantined_rows_total": 39,
+  "quarantined_by_role": {
+    "calibrate_tune": 14,
+    "fusion_fit": 9,
+    "pilot_assess": 8,
+    "select": 8
+  },
+  "cross_role_sem_hashes_after_quarantine": 0,
+  "cross_role_str_hashes_after_quarantine": 0
+}

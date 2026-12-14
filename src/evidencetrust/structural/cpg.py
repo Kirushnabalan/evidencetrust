@@ -1,15 +1,4 @@
 """Joern CPG JSON loader and bounded multi-relational graph converter for R-GCN.
-
-MegaVul-Java wraps each isolated function inside `public class Main {\\n <func> \\n}`,
-so Joern `lineNumber == 1` is the synthetic wrapper and `source_line = lineNumber - 1`
-maps back to 1-indexed lines of `code`.
-
-Preserved CPG relation families (rel_id 0..4):
-  0: AST           (syntax hierarchy within the function body)
-  1: CFG           (control flow)
-  2: CDG           (control dependence)
-  3: REACHING_DEF  (data flow / reaching definitions)
-  4: CALL          (call-site to callee METHOD target)
 """
 from __future__ import annotations
 
@@ -18,10 +7,12 @@ import json
 import re
 from pathlib import Path
 
+from evidencetrust.diagnostics.java_ast import extract_ast_statements
 from evidencetrust.diagnostics.semantic import SENSITIVE_APIS, _CALL, _NOT_CALLS, _mask_comments_strings
 
 REL_TYPES = ("AST", "CFG", "CDG", "REACHING_DEF", "CALL")
 REL_TO_ID = {r: i for i, r in enumerate(REL_TYPES)}
+CRITICAL_REL_TYPES = ("CDG", "REACHING_DEF", "CALL")
 
 NODE_LABELS = (
     "METHOD",
@@ -48,7 +39,10 @@ _WRAPPER_OFFSET = 1  # Joern line 1 is MegaVul's synthetic `public class Main`
 
 
 def executable_source_lines(code: str) -> tuple[list[int], list[int]]:
-    """Return 1-indexed (executable_lines, sensitive_sink_lines) from raw Java source code."""
+    """Return 1-indexed (executable_lines, sensitive_sink_lines) from raw Java source code.
+
+    Preserves exact original line numbers even when multiline comments (`/* ... \\n ... */`) appear.
+    """
     if not code:
         return [], []
     masked = _mask_comments_strings(code)
@@ -71,7 +65,6 @@ def executable_source_lines(code: str) -> tuple[list[int], list[int]]:
 def _hash_token(text: str, buckets: int = TOKEN_BUCKETS) -> int:
     if not text or text == "<empty>":
         return 0
-    # Normalise whitespace and take concise signature/identifier token
     cleaned = re.sub(r"\s+", " ", text.strip())[:64]
     h = int(hashlib.md5(cleaned.encode("utf-8")).hexdigest()[:8], 16)
     return 1 + (h % (buckets - 1))
@@ -88,15 +81,51 @@ def _node_is_sensitive(node: dict) -> int:
     return 0
 
 
+def _empty_record(
+    exec_lines: list[int],
+    sink_lines: list[int],
+    ast_statements: list[dict],
+    graph_state: str,
+) -> dict:
+    return {
+        "graph_missing": graph_state == "missing",
+        "graph_valid": False,
+        "graph_state": graph_state,
+        "n_nodes_raw_json": 0,
+        "n_nodes_ref": 0,
+        "n_nodes_kept": 0,
+        "node_truncated": False,
+        "n_edges_ref": 0,
+        "n_edges_kept": 0,
+        "n_critical_edges_ref": 0,
+        "n_critical_edges_kept": 0,
+        "exec_lines": exec_lines,
+        "sink_lines": sink_lines,
+        "ast_statements": ast_statements,
+        "ref_source_lines": [],
+        "kept_source_lines": [],
+        "ref_counts": {r: 0 for r in REL_TYPES},
+        "kept_counts": {r: 0 for r in REL_TYPES},
+        "node_type_ids": [LABEL_TO_ID["UNKNOWN"]],
+        "node_token_hash": [0],
+        "node_is_sink": [0],
+        "node_rel_line": [0.0],
+        "edge_src": [],
+        "edge_dst": [],
+        "edge_rel": [],
+    }
+
+
 def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dict:
     """Convert an in-memory Joern JSON dict (`nodes`, `edges`) into a bounded R-GCN graph + audit counts."""
     exec_lines, sink_lines = executable_source_lines(code)
+    ast_statements = extract_ast_statements(code, SENSITIVE_APIS)
     total_lines = max(1, code.count("\n") + 1)
 
     raw_nodes = data.get("nodes") or []
     raw_edges = data.get("edges") or []
     if not raw_nodes:
-        return _empty_record(exec_lines, sink_lines, max_nodes, graph_missing=True)
+        return _empty_record(exec_lines, sink_lines, ast_statements, graph_state="missing")
 
     by_id = {n["id"]: n for n in raw_nodes if "id" in n}
 
@@ -114,6 +143,19 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
                 body_ids.add(nid)
                 node_src_line[nid] = min(src_ln, total_lines)
 
+    # Fix: metadata-only / wrapper-only Joern JSON with 0 function-body nodes is NOT a valid graph!
+    # Also distinguish Task C07: body-like syntax nodes exist but lack lineNumber location metadata -> 'unknown_location'.
+    if not body_ids:
+        _BODY_LIKE_LABELS = {"CALL", "BLOCK", "CONTROL_STRUCTURE", "RETURN", "LOCAL", "IDENTIFIER", "LITERAL"}
+        has_unlocated_body = any(
+            str(n.get("_label") or "") in _BODY_LIKE_LABELS and n.get("lineNumber") is None
+            for n in raw_nodes
+        )
+        g_state = "unknown_location" if has_unlocated_body else "empty_body"
+        rec = _empty_record(exec_lines, sink_lines, ast_statements, graph_state=g_state)
+        rec["n_nodes_raw_json"] = len(raw_nodes)
+        return rec
+
     # 2. Attach direct CALL target METHOD nodes so CALL edges are preserved
     callee_eff_line: dict[int, int] = {}
     for e in raw_edges:
@@ -126,11 +168,16 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
                 callee_eff_line[v] = u_ln
 
     ref_ids = body_ids | set(callee_eff_line.keys())
+    critical_node_ids = {
+        nid for nid in ref_ids
+        if _node_is_sensitive(by_id[nid]) or str(by_id[nid].get("_label") or "") == "CONTROL_STRUCTURE"
+    }
 
     # 3. Extract reference edges across the 5 CPG relation families
     ref_edges: list[tuple[int, int, str]] = []
     seen_edges: set[tuple[int, int, str]] = set()
     ref_counts = {r: 0 for r in REL_TYPES}
+    ref_critical = 0
 
     for e in raw_edges:
         rel = e.get("etype")
@@ -139,7 +186,6 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
         u, v = e.get("outNode"), e.get("inNode")
         if u not in ref_ids or v not in ref_ids or u == v:
             continue
-        # AST edges only within function body (avoid global wrapper stubs)
         if rel == "AST" and (u not in body_ids or v not in body_ids):
             continue
         key = (u, v, rel)
@@ -148,6 +194,8 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
         seen_edges.add(key)
         ref_edges.append(key)
         ref_counts[rel] += 1
+        if rel in CRITICAL_REL_TYPES and (u in critical_node_ids or v in critical_node_ids):
+            ref_critical += 1
 
     # 4. Sort reference nodes deterministically by source order and apply GNN node budget (`max_nodes`)
     def _sort_key(nid: int) -> tuple[int, int, int, int]:
@@ -166,6 +214,7 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
     node_token_hash: list[int] = []
     node_is_sink: list[int] = []
     node_rel_line: list[float] = []
+    ref_source_lines = sorted(set(node_src_line.values()))
     kept_source_lines: set[int] = set()
 
     for nid in kept_ids_list:
@@ -186,6 +235,7 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
     edge_dst: list[int] = []
     edge_rel: list[int] = []
     kept_counts = {r: 0 for r in REL_TYPES}
+    kept_critical = 0
 
     for u, v, rel in ref_edges:
         if u in id_to_idx and v in id_to_idx:
@@ -193,17 +243,25 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
             edge_dst.append(id_to_idx[v])
             edge_rel.append(REL_TO_ID[rel])
             kept_counts[rel] += 1
+            if rel in CRITICAL_REL_TYPES and (u in critical_node_ids or v in critical_node_ids):
+                kept_critical += 1
 
     return {
         "graph_missing": False,
+        "graph_valid": True,
+        "graph_state": "valid",
         "n_nodes_raw_json": len(raw_nodes),
         "n_nodes_ref": len(ordered_ref_ids),
         "n_nodes_kept": len(kept_ids_list),
         "node_truncated": len(ordered_ref_ids) > max_nodes,
         "n_edges_ref": len(ref_edges),
         "n_edges_kept": len(edge_src),
+        "n_critical_edges_ref": int(ref_critical),
+        "n_critical_edges_kept": int(kept_critical),
         "exec_lines": exec_lines,
         "sink_lines": sink_lines,
+        "ast_statements": ast_statements,
+        "ref_source_lines": ref_source_lines,
         "kept_source_lines": sorted(kept_source_lines),
         "ref_counts": ref_counts,
         "kept_counts": kept_counts,
@@ -217,40 +275,17 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
     }
 
 
-def _empty_record(exec_lines: list[int], sink_lines: list[int], max_nodes: int, graph_missing: bool) -> dict:
-    return {
-        "graph_missing": graph_missing,
-        "n_nodes_raw_json": 0,
-        "n_nodes_ref": 0,
-        "n_nodes_kept": 0,
-        "node_truncated": False,
-        "n_edges_ref": 0,
-        "n_edges_kept": 0,
-        "exec_lines": exec_lines,
-        "sink_lines": sink_lines,
-        "kept_source_lines": [],
-        "ref_counts": {r: 0 for r in REL_TYPES},
-        "kept_counts": {r: 0 for r in REL_TYPES},
-        "node_type_ids": [LABEL_TO_ID["UNKNOWN"]],
-        "node_token_hash": [0],
-        "node_is_sink": [0],
-        "node_rel_line": [0.0],
-        "edge_src": [],
-        "edge_dst": [],
-        "edge_rel": [],
-    }
-
-
 def load_joern_graph(path: str | Path | None, code: str, max_nodes: int = MAX_NODES) -> dict:
     """Load a MegaVul Joern CPG JSON file and convert it to a bounded R-GCN graph + audit counts."""
     exec_lines, sink_lines = executable_source_lines(code)
+    ast_statements = extract_ast_statements(code, SENSITIVE_APIS)
     if path is None:
-        return _empty_record(exec_lines, sink_lines, max_nodes, graph_missing=True)
+        return _empty_record(exec_lines, sink_lines, ast_statements, graph_state="missing")
     p = Path(path)
     if not p.is_file():
-        return _empty_record(exec_lines, sink_lines, max_nodes, graph_missing=True)
+        return _empty_record(exec_lines, sink_lines, ast_statements, graph_state="missing")
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except Exception:
-        return _empty_record(exec_lines, sink_lines, max_nodes, graph_missing=True)
+        return _empty_record(exec_lines, sink_lines, ast_statements, graph_state="missing")
     return convert_joern_dict(data, code=code, max_nodes=max_nodes)

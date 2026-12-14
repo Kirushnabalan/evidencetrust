@@ -1,0 +1,81 @@
+{
+  "schema_version": "2.0-dec2026",
+  "scope": "Label-free, source-grounded representation adequacy diagnostics (D1-D4). No ground-truth labels, post-fix code (code_after), or patch diff_line_info enter diagnostic extraction.",
+  "diagnostics": {
+    "D1": {
+      "branch": "semantic (CodeBERT, 510 source tokens + [CLS]/[SEP])",
+      "legacy_comparators_frozen": {
+        "d1_raw": "min(1.0, n_visible_tokens / n_tokens) — raw unique source-token prefix retention (A01/A04)",
+        "d1": "Salient AST call-site weight visibility (3x for SENSITIVE_APIS, 1x for generic calls; fallback d1_raw when 0 calls) (A01)"
+      },
+      "revised_ast_fields": {
+        "d1_call_complete": "Fraction of real tree-sitter-java method_invocation / object_creation_expression spans whose COMPLETE expression (including arguments) ends within visible_char_end (A03/A05)",
+        "d1_call_state": "ok | not_applicable (when n_ast_calls == 0; never fabricated as 1.0) (A07)",
+        "d1_sink_complete": "Fraction of sensitive-API AST call expressions completely visible within visible_char_end, separated from generic calls (A06)",
+        "d1_sink_state": "ok | not_applicable (when n_sensitive_calls == 0) (A06/A07)",
+        "n_ast_calls": "Total real Java AST call expressions in source (excludes method declarations) (A02/A03)",
+        "n_visible_ast_calls": "Count of AST call expressions completely visible",
+        "n_sensitive_calls": "Count of AST call expressions matching curated Java security-sink names",
+        "n_omitted_sinks": "Count of sensitive-API call expressions partially or completely truncated"
+      },
+      "heuristic_limitations": [
+        "Sensitive-API sink matching uses curated method/constructor names (SENSITIVE_APIS) without full project classpath type resolution; generic names like open/exec/query on custom classes may over-match (tracked as stretch XA01/XA03).",
+        "Prefix truncation policy drops tail tokens beyond 510 source subwords; window-stride extensions are stretch (XS01)."
+      ]
+    },
+    "D2": {
+      "branch": "semantic (CodeBERT, 510 source tokens)",
+      "legacy_comparators_frozen": {
+        "d2": "Repeated non-keyword identifier pair co-visibility from regex token scan (B01)",
+        "d2_orig_state": "ok | not_applicable (exposes 0-pair state alongside frozen legacy numeric value)"
+      },
+      "revised_ast_fields": {
+        "d2_defuse": "Fraction of lexical-scope-aware Java AST definition-to-use pairs (parameter/local/enhanced-for/catch/lambda/field declarations -> in-scope identifier uses, excluding shadowed sibling scopes) where BOTH def and use spans lie inside the actual visible token window (B02/B03/B04)",
+        "d2_defuse_state": "ok | not_applicable (returns null score + not_applicable flag when n_defuse_pairs == 0) (B05)",
+        "d2_sink_defuse": "Fraction of scope-aware def-use pairs whose use falls inside a sensitive-API call expression and is co-visible with its definition",
+        "d2_sink_defuse_state": "ok | not_applicable (when n_sink_defuse_pairs == 0)",
+        "n_defuse_pairs": "Total eligible lexical-scope def-use pairs",
+        "n_visible_defuse_pairs": "Count of co-visible def-use pairs",
+        "n_sink_defuse_pairs": "Count of eligible sink-touching def-use pairs"
+      },
+      "input_leakage_audit": "Uses only raw pre-fix source `code` and actual tokenizer `visible_char_end`; zero access to `label`, `code_after`, or `diff_line_info` (B06)."
+    },
+    "D3": {
+      "branch": "structural (Joern javasrc2cpg -> bounded R-GCN graph, max_nodes configurable)",
+      "legacy_comparators_frozen": {
+        "d3_raw": "Line-level executable source line retention in kept CPG nodes (after newline-preserving comment masking)",
+        "d3": "Salient-weighted executable line retention (3x sink lines, 1x regular lines)",
+        "d3_sink": "Sink-line retention in kept CPG nodes"
+      },
+      "revised_ast_fields": {
+        "d3_extract": "Fraction of tree-sitter-java AST statements covered by the unbounded extracted Joern CPG (C03/C04/C05)",
+        "d3_convert": "Fraction of tree-sitter-java AST statements retained in the bounded R-GCN graph after max_nodes cap (C06)",
+        "d3_stmt_state": "ok | not_applicable | invalid_graph | unknown_location (C07)",
+        "d3_sink_stmt": "Fraction of sensitive-sink AST statements retained in the bounded R-GCN graph",
+        "d3_sink_state": "ok | not_applicable | invalid_graph | unknown_location",
+        "n_ast_statements": "Count of eligible Java AST statements extracted from source",
+        "mapped_stmts_ref": "Statements mapped to extracted CPG nodes",
+        "mapped_stmts_kept": "Statements mapped to retained R-GCN nodes"
+      }
+    },
+    "D4": {
+      "branch": "structural (Joern javasrc2cpg -> bounded R-GCN graph)",
+      "legacy_comparators_frozen": {
+        "d4": "Macro-averaged per-relation edge retention across applicable families in {AST, CFG, CDG, REACHING_DEF, CALL}; returns 0.0 when graph_valid=False (E04)"
+      },
+      "revised_fields": {
+        "d4_state": "ok | not_applicable | invalid_graph (explicitly marks empty/metadata-only or 0-applicable-relation graphs) (E02/E04)",
+        "d4_overall_edge_share": "Micro-averaged retained eligible edges / extracted eligible edges",
+        "n_applicable_rels": "Number of eligible edge families with >0 extracted edges in reference CPG",
+        "d4_critical": "Retention of security-critical edges (CDG, REACHING_DEF, CALL incident to sensitive-sink or CONTROL_STRUCTURE nodes)",
+        "d4_critical_state": "ok | not_applicable | invalid_graph",
+        "d4_ast": "Per-family AST retention (null if not applicable)",
+        "d4_cfg": "Per-family CFG retention (null if not applicable)",
+        "d4_cdg": "Per-family CDG retention (null if not applicable)",
+        "d4_dfg": "Per-family REACHING_DEF retention (null if not applicable)",
+        "d4_call": "Per-family CALL retention (null if not applicable)"
+      },
+      "construct_limitation": "D4 measures retention of Joern-extracted eligible edges through bounded graph conversion (extraction -> R-GCN tensor). It does NOT measure absolute semantic soundness or completeness of Joern's static analysis itself (e.g., missed interprocedural alias edges never emitted by Joern cannot be detected by D4) (E06)."
+    }
+  }
+}

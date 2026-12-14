@@ -1,0 +1,16 @@
+uid,func_name,wrapper_ln,method_joern_ln,first_src_ln,inferred_offset,matches_expected_offset_1
+bac5e055ebdccf0f,hasPageExtensions,1,2,1,1,True
+3621bcc59586b745,getScopes,1,2,1,1,True
+9910d5c060fa6c07,super_dispatchKeyEvent,1,2,1,1,True
+b70cd446123a219c,getOrCreateSession,1,2,1,1,True
+ce8e0ab218f0f46c,getDate,1,2,1,1,True
+3626aaffec4a7e0b,generateAssertionHandle,1,2,1,1,True
+05a338da215390b5,render,1,2,1,1,True
+5b8a05b221d7943e,createMediaRecorder,1,2,1,1,True
+55183d269e537b18,putNetworkOnHold,1,2,1,1,True
+ae4e1a9d0a602fa8,getApiScenarioProjectIdByConditions,1,2,1,1,True
+353d78ad066f56cf,getCertURL,1,2,1,1,True
+f4285de5d0d33b10,checkProvisioningPrecondition,1,2,1,1,True
+8cb51328e3c804e2,onPause,1,2,1,1,True
+2985accc16b375c1,getFragmentClass,1,2,1,1,True
+5ccfb74f7756bcd9,getDefaultRoleHolderPackageNameAndSignature,1,2,1,1,True
