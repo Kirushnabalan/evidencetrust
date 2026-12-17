@@ -142,3 +142,16 @@ def test_d2_input_audit_is_strictly_label_free():
     sig = inspect.signature(compute_semantic_diagnostics)
     forbidden = {"label", "y", "is_vul", "code_after", "diff_line_info", "patch"}
     assert not (forbidden & set(sig.parameters.keys()))
+
+
+def test_legacy_regex_d1_is_genuinely_distinct_from_revised_ast_d1():
+    # Dec 15 review Priority #6: E4 legacy regex D1 must remain distinct from E5 revised AST complete-expression D1
+    # 1. Partial-call truncation: call name visible, argument `(s)` truncated!
+    mid_cut = SQL.index("executeQuery") + len("executeQuery")
+    diag = compute_semantic_diagnostics(SQL, n_tokens=40, visible_char_end=mid_cut)
+    # Legacy regex checks start_char < visible_char_end -> sees executeQuery -> d1_legacy_regex == 1.0
+    assert diag["d1_legacy_regex"] == 1.0
+    # Revised AST checks COMPLETE expression end_char <= visible_char_end -> misses `(s)` -> d1_sink_complete == 0.0
+    assert diag["d1_sink_complete"] == 0.0
+    assert diag["d1_call_complete"] == 0.5
+    assert "d2_legacy_identifier" in diag and diag["d2_legacy_identifier"] == diag["d2"]

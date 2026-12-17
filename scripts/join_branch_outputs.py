@@ -1,8 +1,10 @@
-"""Join semantic & structural branch outputs by canonical UID with explicit availability masks (Task R12 / Branch Gate).
+"""Join semantic & structural branch outputs by canonical UID with strict metadata & provenance checks (Task R12).
 
 Produces `artifacts/tracker/paired_predictions.parquet` containing unique, canonical-UID-aligned rows
 across the development pilot cohort (`train + val` only; `0` test rows), retaining unmatched/unavailable
 branch cases via explicit `sem_available` and `str_available` boolean masks.
+
+Raises ValueError if ANY branch row contradicts the canonical pilot cohort on `split`, `label`, or `dev_role`.
 """
 from __future__ import annotations
 
@@ -16,6 +18,40 @@ import pandas as pd
 from evidencetrust.utils.config import load_config
 
 
+def _validate_branch_alignment(
+    base: pd.DataFrame,
+    branch_df: pd.DataFrame,
+    branch_name: str,
+) -> None:
+    """Reject any branch prediction whose `split`, `label`, or `dev_role` contradicts `pilot_df`."""
+    if "split" in branch_df.columns and (branch_df["split"] == "test").any():
+        raise ValueError(f"{branch_name} contains locked test rows!")
+    common_meta = [c for c in ("split", "label", "dev_role") if c in branch_df.columns and c in base.columns]
+    if not common_meta:
+        return
+    chk = base[["uid"] + common_meta].merge(
+        branch_df[["uid"] + common_meta],
+        on="uid",
+        how="inner",
+        suffixes=("_pilot", f"_{branch_name}"),
+        validate="one_to_one",
+    )
+    for col in common_meta:
+        a = chk[f"{col}_pilot"]
+        b = chk[f"{col}_{branch_name}"]
+        # Compare strictly (missing in branch is also a mismatch!)
+        mismatch = a.isna() != b.isna()
+        both_ok = (~a.isna()) & (~b.isna())
+        if both_ok.any():
+            mismatch = mismatch | (both_ok & (a.astype(str) != b.astype(str)))
+        if mismatch.any():
+            bad_uids = chk.loc[mismatch, "uid"].head(5).tolist()
+            raise ValueError(
+                f"Branch metadata mismatch in '{branch_name}' on column '{col}': "
+                f"{int(mismatch.sum())} conflicting rows (sample UIDs: {bad_uids})"
+            )
+
+
 def join_branches(
     pilot_df: pd.DataFrame,
     sem_logits: pd.DataFrame,
@@ -25,31 +61,49 @@ def join_branches(
     d3_df: pd.DataFrame | None = None,
     d4_df: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, dict]:
-    """Canonical-UID left join anchored on `pilot_df`, preserving explicit availability masks."""
-    assert pilot_df["uid"].is_unique, "pilot_df UIDs must be unique"
-    assert not (pilot_df["split"] == "test").any(), "test rows cannot enter paired development predictions"
-    assert sem_logits["uid"].is_unique, "sem_logits UIDs must be unique"
-    assert str_logits["uid"].is_unique, "str_logits UIDs must be unique"
+    """Canonical-UID left join anchored on `pilot_df`, enforcing exact metadata agreement & availability masks."""
+    if not pilot_df["uid"].is_unique:
+        raise ValueError("pilot_df UIDs must be unique")
+    if (pilot_df["split"] == "test").any():
+        raise ValueError("Locked test rows cannot enter paired development predictions")
+    if not sem_logits["uid"].is_unique:
+        raise ValueError("sem_logits UIDs must be unique")
+    if not str_logits["uid"].is_unique:
+        raise ValueError("str_logits UIDs must be unique")
 
     base = pilot_df[["uid", "split", "dev_role", "label", "cve_id", "repo"]].copy()
+    _validate_branch_alignment(base, sem_logits, "semantic")
+    _validate_branch_alignment(base, str_logits, "structural")
+
     sem_sub = sem_logits[["uid", "logit_sem", "prob_sem", "sem_available"]].copy()
     str_sub = str_logits[["uid", "logit_str", "prob_str", "str_available"]].copy()
 
     paired = base.merge(sem_sub, on="uid", how="left", validate="one_to_one")
     paired = paired.merge(str_sub, on="uid", how="left", validate="one_to_one")
-    paired["sem_available"] = paired["sem_available"].fillna(False).astype(bool) & paired["logit_sem"].notna()
-    paired["str_available"] = paired["str_available"].fillna(False).astype(bool) & paired["logit_str"].notna()
+    paired["sem_available"] = (
+        paired["sem_available"].eq(True)
+        & paired["logit_sem"].notna()
+        & np.isfinite(paired["logit_sem"].fillna(0.0))
+        & paired["prob_sem"].notna()
+    )
+    paired["str_available"] = (
+        paired["str_available"].eq(True)
+        & paired["logit_str"].notna()
+        & np.isfinite(paired["logit_str"].fillna(0.0))
+        & paired["prob_str"].notna()
+    )
     paired["both_available"] = paired["sem_available"] & paired["str_available"]
     paired["neither_available"] = (~paired["sem_available"]) & (~paired["str_available"])
 
-    # Optionally join compact D1-D4 pilot columns for downstream calibration & fusion convenience
-    for df_diag, drop_dups in [
-        (d1_df, ["split", "dev_role", "label"]),
-        (d2_df, ["split", "dev_role", "label", "n_tokens", "truncated"]),
-        (d3_df, ["split", "dev_role", "label"]),
-        (d4_df, ["split", "dev_role", "label", "graph_missing", "graph_valid", "graph_state"]),
+    # Optionally join compact D1-D4 pilot columns after validating metadata alignment
+    for name, df_diag, drop_dups in [
+        ("d1_pilot", d1_df, ["split", "dev_role", "label"]),
+        ("d2_pilot", d2_df, ["split", "dev_role", "label", "n_tokens", "truncated"]),
+        ("d3_pilot", d3_df, ["split", "dev_role", "label"]),
+        ("d4_pilot", d4_df, ["split", "dev_role", "label", "graph_missing", "graph_valid", "graph_state"]),
     ]:
         if df_diag is not None:
+            _validate_branch_alignment(base, df_diag, name)
             cols = [c for c in df_diag.columns if c not in drop_dups and (c == "uid" or c not in paired.columns)]
             paired = paired.merge(df_diag[cols], on="uid", how="left", validate="one_to_one")
 
@@ -63,6 +117,7 @@ def join_branches(
         "task_id": "R12",
         "n_rows": int(len(paired)),
         "test_rows": 0,
+        "metadata_alignment_verified": ["uid", "split", "label", "dev_role"],
         "sem_available_count": int(paired["sem_available"].sum()),
         "str_available_count": int(paired["str_available"].sum()),
         "both_available_count": int(paired["both_available"].sum()),

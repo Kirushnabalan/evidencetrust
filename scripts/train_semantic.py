@@ -17,8 +17,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from evidencetrust.data.split import assign_dev_roles, assign_val_parts, exclude_locked
+from evidencetrust.data.split import assign_val_parts, exclude_locked
 from evidencetrust.semantic.model import best_f1_threshold, eval_metrics, predict_batches, train_codebert
+from evidencetrust.utils.cache import verify_frozen_manifest
 from evidencetrust.utils.config import load_config, set_seed
 
 
@@ -81,15 +82,19 @@ def main() -> None:
     meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
     df = df.merge(meta, on="uid", how="left", validate="one_to_one")
 
-    # Prefer frozen pilot_cohort.csv (non-quarantined, zero visible-hash overlap across roles)
+    # Strict Data Gate enforcement (Dec 15 Priority #4/#5): refuse to train if frozen manifest or pilot cohort is missing/mismatched
     pilot_path = tracker_dir / "pilot_cohort.csv"
-    if pilot_path.exists():
-        pilot = pd.read_csv(pilot_path, usecols=["uid", "dev_role"])
-        df = df.merge(pilot, on="uid", how="inner", validate="one_to_one")
-        cohort_source = str(pilot_path.name)
-    else:
-        df["dev_role"] = assign_dev_roles(df, seed=cfg["split"]["seed"], group_by=cfg["split"]["group_by"]).values
-        cohort_source = "computed_assign_dev_roles"
+    manifest = verify_frozen_manifest(
+        P["splits_dir"],
+        required_files={
+            "clean_parquet": P["clean"],
+            "semantic_inputs_parquet": P["semantic_inputs"],
+            "pilot_cohort_csv": pilot_path,
+        },
+    )
+    pilot = pd.read_csv(pilot_path, usecols=["uid", "split", "label", "dev_role"])
+    df = df.merge(pilot[["uid", "dev_role"]], on="uid", how="inner", validate="one_to_one")
+    cohort_source = f"{pilot_path.name} ({manifest['manifest_version']})"
 
     assert not (df["split"] == "test").any(), "test rows must never enter semantic training"
 

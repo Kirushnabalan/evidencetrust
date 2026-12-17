@@ -319,7 +319,7 @@ def extract_scope_def_use_pairs(code: str, sensitive_apis: set[str]) -> list[dic
 
 
 def extract_ast_statements(code: str, sensitive_apis: set[str]) -> list[dict]:
-    """Extract real Java AST statements with exact 1-indexed `(start_line, end_line)` spans."""
+    """Extract real Java AST statements with 1-indexed `(start_line, start_col, end_line, end_col)` spans."""
     if not code or not code.strip():
         return []
     root, src, _ = _parse_wrapped(code)
@@ -344,10 +344,14 @@ def extract_ast_statements(code: str, sensitive_apis: set[str]) -> list[dict]:
         if node.type in _STATEMENT_TYPES:
             s_ln = max(1, int(node.start_point[0]))
             e_ln = max(s_ln, int(node.end_point[0]))
+            s_col = int(node.start_point[1]) + 1  # 1-indexed to match Joern `columnNumber`
+            e_col = int(node.end_point[1]) + 1
             stmts.append({
                 "type": node.type,
                 "start_line": s_ln,
+                "start_col": s_col,
                 "end_line": e_ln,
+                "end_col": e_col,
                 "has_sensitive_sink": _has_sink(node),
             })
         for ch in node.children:

@@ -1,4 +1,4 @@
-"""Deduplicate by normalised code hash.
+"""Deduplicate by single-pass Java-lexical-normalised code hash.
   same code, same label      -> keep one copy
   same code, different label -> drop all copies
 """
@@ -9,37 +9,139 @@ import re
 
 import pandas as pd
 
-_BLOCK = re.compile(r"/\*.*?\*/", re.S)
-_LINE = re.compile(r"//[^\n]*")
-# Protect Java text blocks ("""..."""), string literals ("..."), and char literals ('...')
-_LIT = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _WS = re.compile(r"\s+")
 
 
-def _unique_sentinel(code: str) -> str:
-    tag = "\x00ETLIT"
-    while tag in code:
-        tag += "_"
-    return tag
+def _scan_java_tokens(code: str) -> list[tuple[bool, str]]:
+    """Single-pass left-to-right lexical scanner distinguishing Java comments and literals.
+
+    Returns a list of `(is_literal, text)` segments:
+      - `//...` line comments and `/*...*/` block comments are replaced by `(False, " ")`.
+      - Java text blocks (`\"\"\"...\"\"\"`), string literals (`"..."`), and char literals (`'...'`)
+        are emitted verbatim as `(True, literal_text)`.
+      - All other source characters are emitted as `(False, chunk)`.
+
+    Because comments and literals are scanned in a single pass, a quotation mark inside a
+    comment (e.g., `// "`) is consumed by the comment and can never swallow subsequent code.
+    """
+    n = len(code)
+    i = 0
+    parts: list[tuple[bool, str]] = []
+    buf_start = 0
+
+    def flush_code(end_idx: int) -> None:
+        if end_idx > buf_start:
+            parts.append((False, code[buf_start:end_idx]))
+
+    while i < n:
+        ch = code[i]
+        # 1. Line comment: // ... \n
+        if ch == "/" and i + 1 < n and code[i + 1] == "/":
+            flush_code(i)
+            nl = code.find("\n", i + 2)
+            i = n if nl == -1 else nl
+            parts.append((False, " "))
+            buf_start = i
+            continue
+
+        # 2. Block comment: /* ... */
+        if ch == "/" and i + 1 < n and code[i + 1] == "*":
+            flush_code(i)
+            end = code.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            parts.append((False, " "))
+            buf_start = i
+            continue
+
+        # 3. Java text block: """ ... """
+        if ch == '"' and code[i:i + 3] == '"""':
+            flush_code(i)
+            j = i + 3
+            while j < n:
+                if code[j] == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if code[j:j + 3] == '"""':
+                    j += 3
+                    break
+                j += 1
+            parts.append((True, code[i:j]))
+            i = j
+            buf_start = i
+            continue
+
+        # 4. Double-quoted string literal: "..."
+        if ch == '"':
+            flush_code(i)
+            j = i + 1
+            while j < n:
+                c = code[j]
+                if c == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if c == '"':
+                    j += 1
+                    break
+                if c == "\n":
+                    break
+                j += 1
+            parts.append((True, code[i:j]))
+            i = j
+            buf_start = i
+            continue
+
+        # 5. Single-quoted char literal: '...'
+        if ch == "'":
+            flush_code(i)
+            j = i + 1
+            while j < n:
+                c = code[j]
+                if c == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if c == "'":
+                    j += 1
+                    break
+                if c == "\n":
+                    break
+                j += 1
+            parts.append((True, code[i:j]))
+            i = j
+            buf_start = i
+            continue
+
+        i += 1
+
+    flush_code(n)
+    return parts
 
 
 def normalise(code: str) -> str:
     """Strip comments and collapse non-literal whitespace while preserving exact literal contents."""
-    literals: list[str] = []
-    tag = _unique_sentinel(code)
+    if not code:
+        return ""
+    tokens = _scan_java_tokens(code)
+    # Merge adjacent non-literal segments so comment replacements + surrounding whitespace collapse cleanly
+    merged: list[tuple[bool, str]] = []
+    for is_lit, txt in tokens:
+        if not is_lit and merged and not merged[-1][0]:
+            merged[-1] = (False, merged[-1][1] + txt)
+        else:
+            merged.append((is_lit, txt))
 
-    def keep(m: re.Match) -> str:
-        idx = len(literals)
-        literals.append(m.group(0))
-        return f"{tag}{idx}\x00"
-
-    c = _LIT.sub(keep, code)          # protect text blocks, strings ("http://...", "a  b"), and chars
-    c = _BLOCK.sub(" ", c)
-    c = _LINE.sub(" ", c)
-    c = _WS.sub(" ", c).strip()       # collapse whitespace BEFORE restoring literals!
-    for i, lit in enumerate(literals):
-        c = c.replace(f"{tag}{i}\x00", lit)
-    return c
+    out: list[str] = []
+    last_idx = len(merged) - 1
+    for idx, (is_lit, txt) in enumerate(merged):
+        if is_lit:
+            out.append(txt)
+        else:
+            norm_txt = _WS.sub(" ", txt)
+            if idx == 0:
+                norm_txt = norm_txt.lstrip(" ")
+            if idx == last_idx:
+                norm_txt = norm_txt.rstrip(" ")
+            out.append(norm_txt)
+    return "".join(out)
 
 
 def code_hash(code: str) -> str:

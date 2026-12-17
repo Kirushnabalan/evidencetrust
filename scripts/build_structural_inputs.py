@@ -12,7 +12,15 @@ import pandas as pd
 
 from evidencetrust.diagnostics.structural import compute_structural_diagnostics
 from evidencetrust.structural.cpg import MAX_NODES, load_joern_graph
+from evidencetrust.utils.cache import collect_package_versions, hash_source_files, sha256_file, write_cache_manifest
 from evidencetrust.utils.config import load_config
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+STR_CODE_FILES = [
+    REPO_ROOT / "src" / "evidencetrust" / "diagnostics" / "java_ast.py",
+    REPO_ROOT / "src" / "evidencetrust" / "diagnostics" / "structural.py",
+    REPO_ROOT / "src" / "evidencetrust" / "structural" / "cpg.py",
+]
 
 
 def _process_one(args: tuple[str, str, int, str, str | None, int]) -> dict:
@@ -40,6 +48,7 @@ def _process_one(args: tuple[str, str, int, str, str | None, int]) -> dict:
         "total_sink_lines": int(diag["total_sink_lines"]),
         "n_unmapped_sinks": int(diag["n_unmapped_sinks"]),
         "n_ast_statements": int(diag["n_ast_statements"]),
+        "n_shared_line_stmts": int(diag["n_shared_line_stmts"]),
         "mapped_stmts_ref": int(diag["mapped_stmts_ref"]),
         "mapped_stmts_kept": int(diag["mapped_stmts_kept"]),
         "d3_raw": float(diag["d3_raw"]),
@@ -50,6 +59,7 @@ def _process_one(args: tuple[str, str, int, str, str | None, int]) -> dict:
         "d3_stmt_state": str(diag["d3_stmt_state"]),
         "d3_sink_stmt": diag["d3_sink_stmt"],
         "d3_sink_state": str(diag["d3_sink_state"]),
+        "d3_mapping_mode": str(diag["d3_mapping_mode"]),
         "d4": float(diag["d4"]),
         "d4_state": str(diag["d4_state"]),
         "d4_overall_edge_share": float(diag["d4_overall_edge_share"]),
@@ -101,11 +111,21 @@ def main() -> None:
     out_path = Path(P["structural_inputs"])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_df.to_parquet(out_path, index=False)
+    write_cache_manifest(
+        out_path,
+        data_hash=sha256_file(P["clean"]),
+        config_params={"max_nodes": max_nodes},
+        tokenizer_or_schema="joern_javasrc2cpg_5rel|d3_d4_col_span_v2.1",
+        code_hash=hash_source_files(STR_CODE_FILES),
+        env_versions=collect_package_versions(),
+        extra={"n_rows": int(len(out_df)), "mapping_modes": out_df["d3_mapping_mode"].value_counts().to_dict()},
+    )
 
     summary: dict = {
         "max_nodes": max_nodes,
         "runtime_seconds": round(time.perf_counter() - t0, 2),
         "graph_state_counts": out_df["graph_state"].value_counts().to_dict(),
+        "d3_mapping_mode_counts": out_df["d3_mapping_mode"].value_counts().to_dict(),
     }
     for name, g in [("all", out_df)] + [(s, out_df[out_df.split == s]) for s in ("train", "val", "test")]:
         tr_g = g[g.node_truncated]

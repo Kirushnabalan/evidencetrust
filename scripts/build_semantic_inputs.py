@@ -10,7 +10,15 @@ import pandas as pd
 
 from evidencetrust.diagnostics.semantic import compute_semantic_diagnostics
 from evidencetrust.semantic.tokenize import MAX_TOKENS, encode_frame, get_tokenizer
+from evidencetrust.utils.cache import collect_package_versions, hash_source_files, sha256_file, write_cache_manifest
 from evidencetrust.utils.config import load_config
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SEM_CODE_FILES = [
+    REPO_ROOT / "src" / "evidencetrust" / "diagnostics" / "java_ast.py",
+    REPO_ROOT / "src" / "evidencetrust" / "diagnostics" / "semantic.py",
+    REPO_ROOT / "src" / "evidencetrust" / "semantic" / "tokenize.py",
+]
 
 
 def main() -> None:
@@ -40,6 +48,15 @@ def main() -> None:
         enc.insert(1, "split", df["split"].values); enc.insert(2, "label", df["label"].values)
 
     enc.to_parquet(out, index=False)
+    write_cache_manifest(
+        out,
+        data_hash=sha256_file(P["clean"]),
+        config_params={"max_tokens": max_tokens},
+        tokenizer_or_schema=f"{cfg['semantic']['model']}|d1_d2_ast_v2.1_legacy_sep",
+        code_hash=hash_source_files(SEM_CODE_FILES),
+        env_versions=collect_package_versions(),
+        extra={"n_rows": int(len(enc)), "has_legacy_regex_d1": "d1_legacy_regex" in enc.columns},
+    )
 
     summary: dict = {"runtime_seconds": round(time.perf_counter() - t0, 2)}
     for name, g in [("all", enc)] + [(s, enc[enc.split == s]) for s in ("train", "val", "test")]:
@@ -48,6 +65,7 @@ def main() -> None:
             "n": int(len(g)),
             "truncated": round(float(g.truncated.mean()), 4),
             "d1_raw_mean": round(float(g.d1_raw.mean()), 4),
+            "d1_legacy_regex_mean": round(float(g["d1_legacy_regex"].mean()), 4),
             "d1_mean": round(float(g.d1.mean()), 4),
             "d1_sink_complete_mean_applicable": round(float(g["d1_sink_complete"].dropna().mean()), 4),
             "d1_sink_applicable_share": round(float((g["d1_sink_state"] == "ok").mean()), 4),

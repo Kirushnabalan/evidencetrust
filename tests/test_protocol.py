@@ -14,7 +14,7 @@ from evidencetrust.data.split import (
     exclude_locked,
     make_groups,
 )
-from evidencetrust.utils.cache import is_cache_valid, write_cache_manifest
+from evidencetrust.utils.cache import is_cache_valid, sha256_file, verify_frozen_manifest, write_cache_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -149,3 +149,35 @@ def test_cache_manifest_invalidates_on_data_config_or_tokenizer_mismatch(tmp_pat
 
     ok_t, r_t = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="other-tokenizer")
     assert not ok_t and r_t == "tokenizer_or_schema_mismatch"
+
+    # Dec 15 Priority #4: source code hash mismatch & actual artifact tampering must invalidate cache
+    write_cache_manifest(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v1")
+    ok_src, r_src = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v2")
+    assert not ok_src and r_src == "code_hash_mismatch"
+
+    cache_file.write_bytes(b"TAMPERED-PARQUET")
+    ok_art, r_art = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v1")
+    assert not ok_art and r_art == "artifact_checksum_mismatch"
+
+    # Dec 15 Priority #5: verify_frozen_manifest hard-fails on missing manifest or mismatched artifact hash
+    import json
+    splits_dir = tmp_path / "splits"
+    splits_dir.mkdir()
+    try:
+        verify_frozen_manifest(splits_dir, {"clean_parquet": cache_file})
+        assert False, "expected FileNotFoundError when split_manifest.json is missing"
+    except FileNotFoundError:
+        pass
+
+    (splits_dir / "split_manifest.json").write_text(
+        json.dumps({"manifest_version": "v2.0", "sha256": {"clean_parquet": sha256_file(cache_file)}}),
+        encoding="utf-8",
+    )
+    assert verify_frozen_manifest(splits_dir, {"clean_parquet": cache_file})["manifest_version"] == "v2.0"
+
+    cache_file.write_bytes(b"CHANGED-AFTER-FREEZE")
+    try:
+        verify_frozen_manifest(splits_dir, {"clean_parquet": cache_file})
+        assert False, "expected ValueError on frozen manifest checksum mismatch"
+    except ValueError:
+        pass

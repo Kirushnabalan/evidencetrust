@@ -242,6 +242,25 @@ def test_join_branch_outputs_preserves_masks_and_refuses_test():
     assert summ["neither_available_count"] == 1
     assert bool(paired.loc[paired["uid"] == "u3", "neither_available"].iloc[0]) is True
 
+    # Dec 15 Priority #7: conflicting split, label, or dev_role metadata MUST be rejected with ValueError
+    bad_sem = pd.DataFrame([
+        {"uid": "u1", "split": "train", "label": 0, "dev_role": "base_train", "logit_sem": 1.2, "prob_sem": 0.77, "sem_available": True},
+    ])
+    try:
+        mod.join_branches(pilot, bad_sem, st)
+        assert False, "expected ValueError on conflicting split/label/dev_role metadata"
+    except ValueError as exc:
+        assert "metadata mismatch" in str(exc).lower()
+
+    bad_label_str = pd.DataFrame([
+        {"uid": "u1", "split": "val", "label": 0, "dev_role": "pilot_assess", "logit_str": 0.5, "prob_str": 0.62, "str_available": True},
+    ])
+    try:
+        mod.join_branches(pilot, sem, bad_label_str)
+        assert False, "expected ValueError on conflicting structural label"
+    except ValueError as exc:
+        assert "label" in str(exc).lower()
+
 
 def test_scripts_and_notebook_02_are_valid():
     for rel in (

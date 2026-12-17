@@ -104,6 +104,8 @@ def _empty_record(
         "ast_statements": ast_statements,
         "ref_source_lines": [],
         "kept_source_lines": [],
+        "ref_node_locs": [],
+        "kept_node_locs": [],
         "ref_counts": {r: 0 for r in REL_TYPES},
         "kept_counts": {r: 0 for r in REL_TYPES},
         "node_type_ids": [LABEL_TO_ID["UNKNOWN"]],
@@ -132,6 +134,7 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
     # 1. Select function-body nodes (lineNumber >= 2 -> source_line = lineNumber - 1)
     body_ids: set[int] = set()
     node_src_line: dict[int, int] = {}
+    node_src_col: dict[int, int | None] = {}
     for nid, n in by_id.items():
         ln = n.get("lineNumber")
         if ln is None:
@@ -142,6 +145,8 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
             if 1 <= src_ln <= total_lines + 2:
                 body_ids.add(nid)
                 node_src_line[nid] = min(src_ln, total_lines)
+                col_val = n.get("columnNumber")
+                node_src_col[nid] = int(col_val) if col_val is not None else None
 
     # Fix: metadata-only / wrapper-only Joern JSON with 0 function-body nodes is NOT a valid graph!
     # Also distinguish Task C07: body-like syntax nodes exist but lack lineNumber location metadata -> 'unknown_location'.
@@ -216,6 +221,10 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
     node_rel_line: list[float] = []
     ref_source_lines = sorted(set(node_src_line.values()))
     kept_source_lines: set[int] = set()
+    ref_node_locs: list[tuple[int, int | None]] = [
+        (node_src_line[nid], node_src_col[nid]) for nid in ordered_ref_ids if nid in body_ids
+    ]
+    kept_node_locs: list[tuple[int, int | None]] = []
 
     for nid in kept_ids_list:
         n = by_id[nid]
@@ -227,6 +236,7 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
         if nid in body_ids:
             sln = node_src_line[nid]
             kept_source_lines.add(sln)
+            kept_node_locs.append((sln, node_src_col[nid]))
             node_rel_line.append(round(sln / total_lines, 4))
         else:
             node_rel_line.append(round(callee_eff_line[nid] / total_lines, 4))
@@ -263,6 +273,8 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
         "ast_statements": ast_statements,
         "ref_source_lines": ref_source_lines,
         "kept_source_lines": sorted(kept_source_lines),
+        "ref_node_locs": ref_node_locs,
+        "kept_node_locs": kept_node_locs,
         "ref_counts": ref_counts,
         "kept_counts": kept_counts,
         "node_type_ids": node_type_ids,

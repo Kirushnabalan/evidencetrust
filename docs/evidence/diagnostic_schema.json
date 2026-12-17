@@ -6,7 +6,7 @@
       "branch": "semantic (CodeBERT, 510 source tokens + [CLS]/[SEP])",
       "legacy_comparators_frozen": {
         "d1_raw": "min(1.0, n_visible_tokens / n_tokens) — raw unique source-token prefix retention (A01/A04)",
-        "d1": "Salient AST call-site weight visibility (3x for SENSITIVE_APIS, 1x for generic calls; fallback d1_raw when 0 calls) (A01)"
+        "d1_legacy_regex": "Exact historical pre-Order-1 regex call-site salient visibility (3x SENSITIVE_APIS, 1x regex call match, start-char visibility only; frozen for fair E4 vs E5 comparison)"
       },
       "revised_ast_fields": {
         "d1_call_complete": "Fraction of real tree-sitter-java method_invocation / object_creation_expression spans whose COMPLETE expression (including arguments) ends within visible_char_end (A03/A05)",
@@ -26,11 +26,11 @@
     "D2": {
       "branch": "semantic (CodeBERT, 510 source tokens)",
       "legacy_comparators_frozen": {
-        "d2": "Repeated non-keyword identifier pair co-visibility from regex token scan (B01)",
+        "d2_legacy_identifier": "Repeated non-keyword identifier pair co-visibility from regex token scan (aliased as `d2`, frozen for E4 vs E5) (B01)",
         "d2_orig_state": "ok | not_applicable (exposes 0-pair state alongside frozen legacy numeric value)"
       },
       "revised_ast_fields": {
-        "d2_defuse": "Fraction of lexical-scope-aware Java AST definition-to-use pairs (parameter/local/enhanced-for/catch/lambda/field declarations -> in-scope identifier uses, excluding shadowed sibling scopes) where BOTH def and use spans lie inside the actual visible token window (B02/B03/B04)",
+        "d2_defuse": "Lexical definition-use co-visibility: fraction of lexically scoped Java AST definition-to-use pairs (excluding shadowed sibling scopes) where BOTH def and use spans lie inside the single visible prefix window. Note: lexical traversal is NOT equivalent to full control-flow-sensitive reaching-definitions analysis (B02/B03/B04)",
         "d2_defuse_state": "ok | not_applicable (returns null score + not_applicable flag when n_defuse_pairs == 0) (B05)",
         "d2_sink_defuse": "Fraction of scope-aware def-use pairs whose use falls inside a sensitive-API call expression and is co-visible with its definition",
         "d2_sink_defuse_state": "ok | not_applicable (when n_sink_defuse_pairs == 0)",
@@ -48,8 +48,10 @@
         "d3_sink": "Sink-line retention in kept CPG nodes"
       },
       "revised_ast_fields": {
-        "d3_extract": "Fraction of tree-sitter-java AST statements covered by the unbounded extracted Joern CPG (C03/C04/C05)",
-        "d3_convert": "Fraction of tree-sitter-java AST statements retained in the bounded R-GCN graph after max_nodes cap (C06)",
+        "d3_extract": "AST-statement-span coverage in the unbounded extracted Joern CPG using 1-indexed (lineNumber, columnNumber) bounds when Joern supplies columnNumber, falling back to line-span matching only when column metadata is absent (C03/C04/C05)",
+        "d3_convert": "AST-statement-span coverage retained in the bounded R-GCN graph after max_nodes cap (C06)",
+        "d3_mapping_mode": "column_span | mixed_col_and_line | line_fallback | invalid_graph | unknown_location",
+        "n_shared_line_stmts": "Count of eligible AST statements sharing a source line with another AST statement",
         "d3_stmt_state": "ok | not_applicable | invalid_graph | unknown_location (C07)",
         "d3_sink_stmt": "Fraction of sensitive-sink AST statements retained in the bounded R-GCN graph",
         "d3_sink_state": "ok | not_applicable | invalid_graph | unknown_location",

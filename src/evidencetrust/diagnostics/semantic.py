@@ -107,6 +107,32 @@ def visible_lines(code: str, visible_char_end: int) -> tuple[int, int]:
     return min(vis, total), total
 
 
+def salient_positions_legacy_regex(code: str) -> list[tuple[int, float]]:
+    """Exact historical pre-Order-1 regex call-site extractor (frozen legacy comparator for E4/M4).
+
+    Intentionally retains the original regex `_CALL` behaviour (including start-char position only)
+    so E4 (legacy D1) vs E5 (revised AST D1) is a strictly fair comparison.
+    """
+    masked = _mask_comments_strings(code)
+    out: list[tuple[int, float]] = []
+    for m in _CALL.finditer(masked):
+        name = m.group(1)
+        if name in _NOT_CALLS:
+            continue
+        out.append((m.start(), SINK_WEIGHT if name in SENSITIVE_APIS else CALL_WEIGHT))
+    return out
+
+
+def d1_legacy_regex_visibility(code: str, visible_char_end: int, fallback: float = 1.0) -> float:
+    """Exact historical regex-based salient visibility (E4/M4 legacy comparator)."""
+    pos = salient_positions_legacy_regex(code)
+    if not pos:
+        return fallback
+    total = sum(w for _, w in pos)
+    seen = sum(w for p, w in pos if p < visible_char_end)
+    return seen / total
+
+
 def salient_positions(code: str) -> list[tuple[int, float]]:
     """Java-AST call positions (fixed: never counts method declarations like `void f() {}` as calls)."""
     calls = extract_ast_calls(code, SENSITIVE_APIS)
@@ -130,10 +156,12 @@ def n_sensitive_calls(code: str) -> int:
 # ==================== IMPROVED JAVA-AST DIAGNOSTICS (For M5) ====================
 
 def compute_semantic_diagnostics(code: str, n_tokens: int, visible_char_end: int, max_tokens: int = 510) -> dict:
-    """Compute both original comparators (d1_raw, d1, d2) and improved Java-AST diagnostics
-    with separated constructs and explicit applicability states (`ok` / `not_applicable`).
+    """Compute explicitly separated legacy comparators (E4/M4) and revised Java-AST diagnostics (E5/M5):
+      - Legacy:  d1_raw, d1_legacy_regex, d2_legacy_identifier (aliased as `d2`)
+      - Revised: d1_call_complete, d1_sink_complete, d2_defuse, d2_sink_defuse (+ explicit `*_state` masks)
     """
     d1_raw = d1_token_visibility(n_tokens, max_tokens)
+    d1_legacy = d1_legacy_regex_visibility(code, visible_char_end, fallback=d1_raw)
 
     # 1. Improved D1: AST call-site & sensitive-sink COMPLETE expression visibility (including arguments)
     ast_calls = extract_ast_calls(code, SENSITIVE_APIS)
@@ -197,9 +225,11 @@ def compute_semantic_diagnostics(code: str, n_tokens: int, visible_char_end: int
         d2_sink_defuse_state = "not_applicable"
 
     return {
-        # Original comparators (for M4 & backwards compatibility)
+        # Explicit legacy comparators (for E4/M4 & backwards compatibility)
         "d1_raw": round(float(d1_raw), 6),
+        "d1_legacy_regex": round(float(d1_legacy), 6),
         "d1": round(float(d1_salient), 6),
+        "d2_legacy_identifier": round(float(d2_orig), 6),
         "d2": round(float(d2_orig), 6),
         "d2_orig_state": d2_orig_state,
         "n_sensitive_calls": int(n_sinks),
@@ -211,7 +241,7 @@ def compute_semantic_diagnostics(code: str, n_tokens: int, visible_char_end: int
         "d1_sink_complete": round(float(d1_sink_complete), 6) if d1_sink_complete is not None else None,
         "d1_sink_state": d1_sink_state,
         "n_omitted_sinks": int(n_omitted_sinks),
-        # Improved Java-AST D2 (scope-aware def-use co-visibility + sink def-use)
+        # Improved Java-AST D2 (scope-aware lexical def-use co-visibility + sink def-use)
         "d2_defuse": round(float(d2_defuse), 6) if d2_defuse is not None else None,
         "d2_defuse_state": d2_defuse_state,
         "n_defuse_pairs": int(n_du),

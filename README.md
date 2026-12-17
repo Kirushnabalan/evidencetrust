@@ -12,78 +12,66 @@
 ## 1. Overview & Problem Statement
 
 Modern AI vulnerability detectors calculate prediction confidence solely from **what enters the model**, with no awareness of **what source-code evidence was lost before inference**:
-1. **Semantic Limitation:** Sequence encoders (`CodeBERT`, `LineVul`) truncate inputs at $512$ subword tokens, omitting tail statements and breaking long-range identifier context.
-2. **Structural Limitation:** Program-graph pipelines (`Joern CPG` $\rightarrow$ `PyG` $\rightarrow$ `R-GCN`) can fail to map complex statements or drop control/data-flow/call relations during extraction and conversion.
-3. **Decision Limitation:** A detector can output a high-confidence *"Non-vulnerable"* verdict even when the vulnerability sink fell outside its input window.
+1. **Semantic Limitation:** Sequence encoders (`CodeBERT`) truncate inputs at $512$ subword tokens (`510` source tokens + `[CLS]`/`[SEP]`), omitting tail statements and breaking long-range identifier context.
+2. **Structural Limitation:** Program-graph pipelines (`Joern javasrc2cpg` $\rightarrow$ bounded multi-relational CPG $\rightarrow$ `R-GCN`, capped at `max_nodes = 128`) lose tail AST statements and control/data-flow/call edges on larger functions.
+3. **Decision Limitation:** A detector can output a high-confidence *"Non-vulnerable"* verdict even when the security-relevant operation fell outside its visible representation.
 
-**EvidenceTrust** introduces four label-free, source-grounded representation coverage diagnostics (**$\text{D1–D4}$**) and tests whether they improve error detection (**RQ1**), accurately measure seen and unseen evidence loss (**RQ2**), and reduce missed vulnerabilities (*unsafe clearances*) under a fixed human review budget (**RQ3**).
+**EvidenceTrust** defines four label-free, source-grounded representation adequacy diagnostics (**$\text{D1–D4}$**) and evaluates whether they add incremental error-detection signal beyond confidence, disagreement, and code/graph complexity (**G1 / RQ1**), accurately measure seen and unseen evidence loss (**G2 / RQ2**), and reduce missed vulnerabilities (*unsafe clearances*) under a fixed human review budget (**G3 / RQ3**).
 
-### Coverage Diagnostics ($\text{D1–D4}$)
+### Coverage Diagnostics ($\text{D1–D4}$ — Legacy & Revised Java-AST Versions)
 
-| Diagnostic | Branch | What It Measures | Implementation |
-| :--- | :--- | :--- | :--- |
-| **$\text{D1}$ (`d1`, `d1_raw`)** | Semantic (`CodeBERT`) | **Token & Salient Sink Visibility:** Raw visible token share ($\text{D1}_{\text{raw}}$) and salient call-site visibility ($\text{D1}_{\text{v2}}$, weighting 80+ Java CWE security sinks $3\times$) inside the 510-token window. | [`src/evidencetrust/diagnostics/semantic.py`](src/evidencetrust/diagnostics/semantic.py) |
-| **$\text{D2}$ (`d2`)** | Semantic (`CodeBERT`) | **Context Co-Visibility:** Fraction of reused non-keyword Java identifier pairs `(first_pos, later_pos)` where both occurrences fall inside the visible token window. | [`src/evidencetrust/diagnostics/semantic.py`](src/evidencetrust/diagnostics/semantic.py) |
-| **$\text{D3}$ (`d3`)** | Structural (`CPG + R-GCN`) | **Source-to-Graph Traceability:** Fraction of executable source statements mapped to retained nodes in the Code Property Graph. | *Weeks 3–4* |
-| **$\text{D4}$ (`d4`)** | Structural (`CPG + R-GCN`) | **Graph Relation Preservation:** Fraction of applicable `AST`, `CFG`, `DFG`, and `CALL` relations preserved in the final R-GCN tensor. | *Weeks 3–4* |
+| Diagnostic | Branch | Legacy Comparator (for `E4`/`M4`) | Revised Java-AST Construct (for `E5`/`M5`) | Implementation |
+| :--- | :--- | :--- | :--- | :--- |
+| **$\text{D1}$** | Semantic (`CodeBERT`) | `d1_raw` (token share), `d1_legacy_regex` (start-char regex call weighting) | `d1_call_complete`, `d1_sink_complete` (Tree-sitter complete call expressions, explicit `not_applicable` mask) | [`java_ast.py`](src/evidencetrust/diagnostics/java_ast.py), [`semantic.py`](src/evidencetrust/diagnostics/semantic.py) |
+| **$\text{D2}$** | Semantic (`CodeBERT`) | `d2_legacy_identifier` (repeated non-keyword identifier pairs) | `d2_defuse`, `d2_sink_defuse` (lexically scoped def–use co-visibility; *not* full CFG-sensitive reaching definitions) | [`java_ast.py`](src/evidencetrust/diagnostics/java_ast.py), [`semantic.py`](src/evidencetrust/diagnostics/semantic.py) |
+| **$\text{D3}$** | Structural (`CPG + R-GCN`) | `d3_raw`, `d3` (newline-safe line coverage) | `d3_extract` vs. `d3_convert` (AST statement-span coverage using 1-indexed Joern `(lineNumber, columnNumber)` bounds with line fallback + `unknown_location` state) | [`cpg.py`](src/evidencetrust/structural/cpg.py), [`structural.py`](src/evidencetrust/diagnostics/structural.py) |
+| **$\text{D4}$** | Structural (`CPG + R-GCN`) | `d4` (macro retention over applicable `AST/CFG/CDG/REACHING_DEF/CALL` edges) | `d4_critical` (retention of security-critical `CDG`/`REACHING_DEF`/`CALL` edges), explicit `invalid_graph` / `not_applicable` states | [`cpg.py`](src/evidencetrust/structural/cpg.py), [`structural.py`](src/evidencetrust/diagnostics/structural.py) |
 
-### Research Questions & Hypotheses
-
-| RQ / Hypothesis | Focus | Primary Metric & Success Criterion |
-| :--- | :--- | :--- |
-| **RQ1 (`H1`)** | **Error Detection** | Does adding $\text{D1–D4}$ improve spotting wrong predictions (`Error AUPRC`, `Error AUROC`, `Brier`, `ECE`) beyond confidence, branch disagreement, and code length? |
-| **RQ2 (`H2`)** | **Diagnostic Validity** | How accurately do $\text{D1–D4}$ measure lost code/graph evidence (`MAE`, Spearman $\rho$) across natural limits, controlled seen degradations, and unseen degradation families? |
-| **RQ3 (`H3`)** | **Review Safety** | How much does EvidenceTrust reduce **Unsafe Clearances** (vulnerable functions wrongly marked safe) at **$5\%$, $10\%$ (primary), and $20\%$ review budgets** against 4 fair rivals without lowering `PR-AUC`? |
+*Note:* The revised diagnostics are designed to measure more specific representation properties than ordinary code length and graph size; their incremental reliability value beyond complexity controls remains under active evaluation in `WS 10` (`E1–E8`).
 
 ---
 
-## 2. Dataset & Data Governance (`MegaVul-Java`)
+## 2. Dataset Governance & Frozen Protocol (`v2.0-dec2026`)
 
-We use the Java subset of **MegaVul** (Ni et al., 2024), containing **41,949 raw functions** (`2,433` vulnerable, `39,516` non-vulnerable) across **362 open-source repositories** and **775 CVEs**.
+We use the Java subset of **MegaVul** (Ni et al., 2024): **41,949 raw functions** (`2,433` vulnerable, `39,516` non-vulnerable, `362` repositories, `775` CVEs, `902` commits; SHA-256 recorded in [`docs/evidence/raw_manifest.json`](docs/evidence/raw_manifest.json)).
 
-### Strict Data Rules Enforced in Code
-- **Labels:** `label = 1` $\rightarrow$ pre-fix vulnerable function (`func_before`); `label = 0` $\rightarrow$ unchanged non-vulnerable function. Patched post-fix versions (`func_after`) are stored in `code_after` for paired analysis and **never** used as negative training examples.
-- **Comment-Safe Deduplication:** Functions are compared after stripping `//` and `/* */` comments and normalising whitespace (while protecting string literals). Same code + same label keeps one copy (`1,343` duplicates removed); same code + conflicting labels drops all copies (`28` conflicts removed), yielding **40,578 clean functions** (`2,318` vulnerable, $5.71\%$).
-- **Zero-Leakage Frozen Split:** 70% Train (`28,348` functions, `1,620` vul) / 15% Validation (`6,113` functions, `351` vul) / 15% Test (`6,117` functions, `347` vul), stratified by label and **grouped by CVE** (`StratifiedGroupKFold`, `group_overlap = 0`, `seed = 42`).
-- **Locked Test Set:** `test_ids.csv` is locked until the final dissertation freeze. All interim (IPD) model selection and diagnostic analyses are performed strictly on `val`.
-
-### External Dataset Layout (Google Drive / Local `D:/FYP/dataset`)
-Dataset files and trained checkpoints live outside Git:
-```text
-dataset/
-├── raw/        megavul.json, megavul_graph/
-├── splits/     train_ids.csv, val_ids.csv, test_ids.csv, split_summary.json   (frozen)
-├── processed/  clean.parquet, lengths.parquet, semantic_inputs.parquet, dedup_report.json
-└── artifacts/
-    ├── checkpoints/  codebert.pt
-    ├── preds/        semantic.parquet
-    └── reports/      semantic.json, semantic_analysis.json, audit/
-```
+### Enforced Data-Integrity Controls (`docs/evidence/split_policy.md`)
+- **Labels:** `label = 1` $\rightarrow$ pre-fix vulnerable function (`func_before`); `label = 0` $\rightarrow$ unchanged non-vulnerable function. Post-fix versions (`func_after`) are stored in `code_after` metadata only and are never inserted as negative examples.
+- **Deduplication & Lineage ([`docs/evidence/data_lineage.csv`](docs/evidence/data_lineage.csv)):** The active frozen dataset **`v2.0-dec2026`** contains **40,570 clean functions** (`2,318` vulnerable `5.71%`, `38,252` non-vulnerable). A subsequent single-pass Java lexical scanner fix in [`dedup.py`](src/evidencetrust/data/dedup.py) (preventing a quote inside `// "` comments from consuming code) was audited across all `41,949` raw records ([`docs/evidence/dedup_impact_audit.json`](docs/evidence/dedup_impact_audit.json)): the frozen `v2.0-dec2026` cohort has **`0` duplicates, `0` CVE overlap, `0` commit overlap, and `0` `code_after` cross-split leakage** under the fixed rules (only `8` non-vulnerable Android rows = `0.02%` were over-dropped; `0` vulnerable rows affected).
+- **CVE-Grouped + Linked-Family Split (`group_by: cve_id`, `seed = 42`):**
+  - **Train:** `28,363` (`69.91%`, `1,622` vul `5.72%`)
+  - **Validation:** `6,082` (`14.99%`, `349` vul `5.74%`)
+  - **Locked Test:** `6,125` (`15.10%`, `347` vul `5.67%`) — **strictly locked until final dissertation freeze**
+  - **Zero Leakage Verified:** `0` exact-code overlap (`overlap_code.csv`), `0` CVE overlap, `0` commit overlap (`overlap_groups.csv`), and `0` cross-split `code_after ↔ code` vulnerable/fixed pairs (`18` cross-CVE pairs detected and unified in `split.py`).
+  - **Explicit Disclosure:** The primary split is **CVE-grouped and linked-family-controlled (not repository-disjoint)**; repository overlap counts (`train_val = 30`, `train_test = 31`, `val_test = 13`) are reported transparently in [`docs/evidence/overlap_repo.csv`](docs/evidence/overlap_repo.csv).
+- **4-Way CVE-Disjoint Development Roles & Visible-Input Quarantine (`34,406` pilot rows, `0` test rows):**
+  - `base_train` (`28,363`, `1,622` vul) $\rightarrow$ trains base `CodeBERT` and `R-GCN`.
+  - `select` (`1,491`, `89` vul) $\rightarrow$ base-detector early-stopping checkpoint selection only.
+  - `fusion_fit` (`1,521`, `87` vul) $\rightarrow$ fits fusion controls, EvidenceTrust gate, and risk models.
+  - `calibrate_tune` (`1,508`, `88` vul) $\rightarrow$ fits temperature calibrators and freezes operating thresholds.
+  - `pilot_assess` (`1,523`, `85` vul) $\rightarrow$ held-out development pilot assessment role (untouched by fitting, tuning, or diagnostic-audit sample selection).
+  - `39` cross-role model-visible duplicate rows (`visible_hash_audit.csv`) were quarantined before freeze (`split_manifest.json`).
 
 ---
 
-## 3. Verified Empirical Findings (Weeks 1–2)
+## 3. Verified Development Baseline Results (`v2.0-dec2026`, Tesla T4 GPU)
 
-### 3.1 Truncation Audit (`audit.json` & `semantic_diagnostics.json`)
-- **$36.54\%$ of vulnerable Java functions** exceed CodeBERT's 512-token limit, compared to only **$13.38\%$ of non-vulnerable functions** ($14.70\%$ overall).
-- On truncated functions, CodeBERT only sees **$60.45\%$ of source tokens** ($\text{D1}_{\text{raw}}$), **$62.87\%$ of salient call-site weight** ($\text{D1}_{\text{v2}}$), and **$56.28\%$ of identifier co-occurrence pairs** ($\text{D2}$).
+> *Historical note (`S04` checkpoint provenance audit):* An earlier Week-2 CodeBERT checkpoint (`PR-AUC 0.3302` on historical `40,578` split) was formally **rejected** in [`docs/evidence/checkpoint_audit.json`](docs/evidence/checkpoint_audit.json) because `4,171` old training UIDs shifted into new `val` and `3,567` into locked `test`. Both detectors below were trained fresh on `v2.0-dec2026` `base_train` with early stopping strictly on `select` and thresholds frozen on `calibrate_tune`.
 
-### 3.2 CodeBERT Baseline & Length-Shortcut Audit (`semantic.json` & `semantic_analysis.json`)
-**Protocol (preliminary, validation only — test set locked and never predicted):** `val` is split into two CVE-grouped, label-stratified halves (`assign_val_parts`, seed 42). The decision threshold is chosen on **val/select** ($N = 3,107$, $172$ vul) and metrics are reported on **val/report** ($N = 3,006$, $179$ vul). *Caveat:* the current checkpoint was selected on full `val` before this protocol existed; the next Colab run selects the epoch on val/select only.
+### 3.1 Held-Out `pilot_assess` Comparison (`N = 1,523`, `85` vulnerable; `test` locked)
 
-Fine-tuned `microsoft/codebert-base`, threshold $= 0.08$ (best F1 on val/select), metrics on **val/report**:
+| Branch | Subset (`pilot_assess`) | $N$ | PR-AUC | ROC-AUC | MCC | F1 | Recall | Brier $\downarrow$ |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CodeBERT (`S08`)** | All (`thr = 0.37`) | 1,523 | `0.2573` | `0.8207` | `0.2674` | `0.3011` | `0.4941` | `0.0735` |
+| CodeBERT (`S09`) | Non-truncated ($\le 510$ tok) | 1,317 | `0.2082` | `0.8024` | `0.2060` | `0.2353` | `0.3704` | `0.0577` |
+| CodeBERT (`S09`) | Truncated ($> 510$ tok) | 206 | `0.3540` | `0.7606` | `0.2872` | `0.4037` | `0.7097` | **`0.1744`** (`3.02×` worse) |
+| **R-GCN (`R11`)** | All (raw `thr = 0.86`) | 1,523 | `0.1716` | `0.7773` | `0.1106` | `0.1111` | `0.0706` | **`0.1838`** |
+| R-GCN | Non-truncated ($\le 128$ nodes) | 1,363 | `0.1259` | `0.7516` | `0.0235` | `0.0286` | `0.0167` | `0.1585` |
+| R-GCN | Truncated ($> 128$ nodes) | 160 | `0.2765` | `0.7156` | `0.1870` | `0.2632` | `0.2000` | **`0.3989`** (`2.52×` worse) |
 
-| Subset (val/report) | Functions ($N$) | Vulnerable | PR-AUC | ROC-AUC | F1 | Precision | Recall | Brier Score $\downarrow$ |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **All Functions** | 3,006 | 179 ($5.95\%$) | `0.3302` | `0.8078` | `0.3654` | `0.3274` | `0.4134` | `0.0498` |
-| **Non-Truncated ($\le 510$ tok)** | 2,690 | 115 | `0.1581` | `0.7579` | `0.2318` | `0.2288` | `0.2348` | `0.0405` |
-| **Truncated ($> 510$ tok)** | 316 | 64 | `0.5850` | `0.8289` | `0.5465` | `0.4352` | `0.7344` | **`0.1294`** |
-
-On val/select the same model scores PR-AUC `0.2489`, so a single half is noisy (±0.04); multi-seed runs with bootstrap CIs are planned.
-
-- **Length-Shortcut Finding (all val, threshold 0.08):** CodeBERT's predicted probability correlates strongly with token count (Spearman $\rho = 0.5726$), producing **$6.05\times$ more false alarms** on truncated functions ($22.85\%$ vs. $3.78\%$) and a **$2.92\times$ worse Brier score** ($0.1161$ vs. $0.0397$), while still missing **$40 / 129$ ($31.0\%$) truncated vulnerabilities**.
-- **Error Accumulation Under Low Coverage:** CodeBERT's error rate is **$3.37\times$ higher** when $\text{D1} < 1.0$ ($23.93\%$ vs. $7.09\%$).
-- **Exploratory `H1` Signal (Semantic Branch Alone, honest reading):** 5-fold out-of-fold error models on `val` + 1,000-iteration paired bootstrap. Adding $\text{D1}/\text{D2}$ to confidence + length raises `Error AUPRC` by **`+0.0157`** ($95\%$ CI $[+0.0021, +0.0306]$, $p = 0.015$; `0.5506` → `0.5665`), but against confidence alone the gain is **not significant** (`+0.0078`, CI $[-0.0043, +0.0211]$), `Error AUROC` is **significantly lower** (`-0.0038`, CI $[-0.0072, -0.0007]$), and at the 10% review budget errors caught are unchanged (369 vs 369). On truncated functions $\text{D1}_{\text{v2}}$ still correlates $-0.91$ (Spearman) with token count, so the semantic diagnostics alone are largely a length proxy. The reliability gain must therefore come from a stricter sink-only $\text{D1}$, the structural diagnostics ($\text{D3/D4}$), cross-branch disagreement and the review policy (Weeks 3–6); a null result will be reported as such.
+- **R-GCN Architecture Note (`src/evidencetrust/structural/model.py`):** Implements a 3-layer bidirectional 5-relation (`AST`, `CFG`, `CDG`, `REACHING_DEF`, `CALL` → 10 directed relations + self-loop) Schlichtkrull R-GCN with LayerNorm, residual connections, and mean + attention graph pooling directly in pure PyTorch (avoiding compiled `torch-scatter` build fragility), while `torch-geometric>=2.5.0,<3` (`2.8.1` on Colab) is pinned in `requirements.txt`.
+- **Branch Gate (`R12`):** `paired_predictions.parquet` aligns `34,406 / 34,406` dev pilot UIDs (`both_available = 34,406`, `0` test rows) with strict `uid`/`split`/`label`/`dev_role` validation.
+- **Calibration Motivation (`WS 09`):** Both branches show strong ranking (`ROC-AUC = 0.8207` CodeBERT, `0.7773` R-GCN on `pilot_assess`, `0.8393` R-GCN on `select`), while `pos_weight=15` strongly inflates R-GCN's uncalibrated probabilities (`Brier = 0.1838`), motivating temperature calibration before fusion and selective review.
 
 ---
 
@@ -92,67 +80,43 @@ On val/select the same model scores PR-AUC `0.2489`, so a single half is noisy (
 ```text
 evidencetrust/
 ├── configs/
-│   └── data.yaml                     # Dataset paths, expected MegaVul counts, split & CodeBERT hyper-parameters
+│   └── data.yaml                     # Dataset paths, split & CodeBERT / R-GCN hyper-parameters
+├── docs/evidence/                    # Versioned supervisor evidence pack (baseline, audits, schemas, CSV/JSON reports)
 ├── notebooks/
-│   ├── 00_setup_data_audit.ipynb     # Colab notebook: data preparation, deduplication, split freeze & token audit
-│   └── 01_codebert_semantic.ipynb    # Colab GPU notebook: D1/D2 build & CodeBERT fine-tuning
+│   ├── 00_setup_data_audit.ipynb     # Data preparation & audit notebook
+│   ├── 01_codebert_semantic.ipynb    # Semantic tokenization & CodeBERT notebook
+│   └── 02_rgcn_structural.ipynb      # Dec 15 Colab T4 run: CodeBERT (S05-S09) + R-GCN (R02, R08-R11) + Branch Gate (R12)
 ├── scripts/
-│   ├── prepare_data.py               # Raw megavul.json -> deduplicated clean.parquet + frozen CVE split
-│   ├── audit_data.py                 # Token length & CWE distribution audit + plots
-│   ├── build_semantic_inputs.py      # CodeBERT tokenisation + D1 (raw & v2 salient) + D2 diagnostics
-│   ├── train_semantic.py             # Fine-tune CodeBERT on train split & save val/all predictions
-│   └── analyse_semantic.py           # Length-shortcut audit + 5-fold CV bootstrap exploratory H1 test
+│   ├── prepare_data.py               # Raw megavul.json -> clean.parquet + frozen split
+│   ├── run_data_gate.py              # Data Gate (D10-D21), S04 audit, T08 sizes, D1-D4 pilot exports, V01 audit set
+│   ├── build_semantic_inputs.py      # Tokenization + legacy & AST D1/D2 + source-hashed cache manifest
+│   ├── build_structural_inputs.py    # Parallel Joern CPG conversion + column-span D3/D4 + source-hashed cache manifest
+│   ├── train_semantic.py             # CodeBERT trainer (strict manifest verification, S05-S09 exports)
+│   ├── train_structural.py           # Multi-Relational R-GCN trainer (strict manifest verification, R08-R11 exports)
+│   ├── join_branch_outputs.py        # Strict canonical-UID & metadata-checked Branch Gate join (R12)
+│   ├── analyse_semantic.py           # CVE-grouped semantic shortcut & exploratory H1 audit
+│   └── analyse_structural.py         # CVE-grouped structural shortcut, H1 & cross-branch preview audit
 ├── src/evidencetrust/
-│   ├── data/
-│   │   ├── load_megavul.py           # JSON record loader & pre-fix vulnerability labelling rules
-│   │   ├── dedup.py                  # Comment/whitespace-invariant normalisation & conflict removal
-│   │   ├── split.py                  # CVE-grouped StratifiedGroupKFold 70/15/15 splitter
-│   │   └── audit.py                  # CodeBERT token-length & truncation auditor
-│   ├── diagnostics/
-│   │   └── semantic.py               # D1 (raw token share & v2 salient API visibility) and D2 co-visibility
-│   ├── semantic/
-│   │   ├── tokenize.py               # Offset-tracked CodeBERT tokeniser
-│   │   └── model.py                  # CodeBERT classifier, batch framing, metrics & single-fn predict_one()
-│   └── utils/
-│       └── config.py                 # YAML config loader & deterministic seed helper
-└── tests/
-    ├── test_data.py                  # Unit tests for loader, comment stripping, deduplication & zero-leakage split
-    ├── test_semantic_diag.py         # Unit tests for D1_raw, D1 v2 salient sink visibility & D2 co-visibility
-    ├── test_semantic_model.py        # Unit tests for [CLS]/[SEP] padding, stratified metrics & predict_one()
-    └── test_protocol.py              # Locked-test guard, CVE-disjoint val select/report halves, analysis protocol
+│   ├── data/                         # load_megavul.py, dedup.py (single-pass Java lexer), split.py (linked-family + commit), audit.py
+│   ├── diagnostics/                  # java_ast.py (Tree-sitter), semantic.py (legacy + AST D1/D2), structural.py (col-span D3 + D4)
+│   ├── semantic/                     # tokenize.py, model.py (CodeBERT + AP/ROC/MCC/confusion metrics)
+│   ├── structural/                   # cpg.py (Joern 5-rel converter), model.py (pure-PyTorch bidirectional R-GCN)
+│   └── utils/                        # config.py, cache.py (source-hashed cache & frozen manifest verification)
+└── tests/                            # Automated unit, adversarial regression & protocol test suite
 ```
 
 ---
 
 ## 5. Quick Start
 
-### Local Environment (Windows / Linux / macOS)
 ```bash
 pip install -r requirements.txt && pip install -e .
-pytest -q
+pytest -v
 ```
 
-Run the data preparation and semantic analysis scripts locally:
 ```bash
-python scripts/prepare_data.py --drive-root D:/FYP/dataset
-python scripts/audit_data.py D:/FYP/dataset
+# Refresh diagnostic caches with verified source-code manifests & Data Gate pilot exports
 python scripts/build_semantic_inputs.py D:/FYP/dataset
-python scripts/analyse_semantic.py D:/FYP/dataset
+python scripts/build_structural_inputs.py D:/FYP/dataset
+python scripts/run_data_gate.py --drive-root D:/FYP/dataset --refresh-diagnostics-only
 ```
-
-### Google Colab (GPU Training)
-1. Upload `megavul.json` (or `processed/clean.parquet` and `processed/semantic_inputs.parquet`) to `MyDrive/dataset/` in Google Drive.
-2. Open [`notebooks/01_codebert_semantic.ipynb`](notebooks/01_codebert_semantic.ipynb) in Google Colab with a **T4 GPU** runtime.
-3. Run all cells to train CodeBERT and export `checkpoints/codebert.pt`, `preds/semantic.parquet`, and `reports/semantic.json` to Drive.
-
----
-
-## 6. Milestone Status
-
-| Week | Milestone | Key Deliverables | Status |
-| :---: | :--- | :--- | :---: |
-| **1** | Data preparation, deduplication, frozen split & audit | `clean.parquet`, `splits/`, `audit.json`, `test_data.py` | ✅ **Done** |
-| **2** | Semantic branch: CodeBERT + $\text{D1/D2}$ diagnostics | `semantic.py` ($\text{D1}_{\text{v2}}, \text{D2}$), `model.py`, `semantic.parquet`, `semantic_analysis.json` | ✅ **Done** |
-| **3–4** | Structural branch: Joern CPG + $\text{R-GCN}$ + $\text{D3/D4}$ | `cpg.py`, `diagnostics/structural.py`, `rgcn.py`, `structural.parquet` | 🔄 **In Progress** |
-| **5–6** | Calibration, 4 Fair Rivals, Fusion Gate & Review Policy (`RQ1–RQ3`) | `calibration.py`, `rivals.py`, `evidencetrust.py`, `degradation/`, `evaluation/` | ⏳ **Pending** |
-| **7–8** | End-to-End Pipeline, FastAPI Backend, Web UI & Hosting | `pipeline.py`, `api/`, `web/`, `Dockerfile`, hosted demo | ⏳ **Pending** |

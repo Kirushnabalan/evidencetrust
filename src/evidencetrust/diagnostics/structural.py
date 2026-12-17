@@ -8,11 +8,58 @@ SINK_LINE_WEIGHT = 3.0
 EXEC_LINE_WEIGHT = 1.0
 
 
-def _stmt_is_mapped(stmt: dict, mapped_lines: set[int]) -> bool:
-    for ln in range(stmt["start_line"], stmt["end_line"] + 1):
+def _stmt_is_mapped(
+    stmt: dict,
+    mapped_lines: set[int],
+    node_locs: list[tuple[int, int | None]] | None = None,
+) -> bool:
+    """Check whether a CPG node maps inside an AST statement's `(start_line, start_col)..(end_line, end_col)` span.
+
+    Uses exact 1-indexed `(line, column)` bounds whenever Joern provides `columnNumber` (so distinct
+    statements sharing one line like `int a = 10; process(a); return a;` are NOT all counted as mapped
+    by a single node). Falls back to line-range matching only for nodes missing `columnNumber`.
+    """
+    s_ln, e_ln = int(stmt["start_line"]), int(stmt["end_line"])
+    s_col = stmt.get("start_col")
+    e_col = stmt.get("end_col")
+    if node_locs is not None and s_col is not None and e_col is not None:
+        start_pos = (s_ln, int(s_col))
+        end_pos = (e_ln, int(e_col))
+        for ln, col in node_locs:
+            if col is not None:
+                if start_pos <= (int(ln), int(col)) <= end_pos:
+                    return True
+            else:
+                if s_ln <= int(ln) <= e_ln:
+                    return True
+        return False
+    for ln in range(s_ln, e_ln + 1):
         if ln in mapped_lines:
             return True
     return False
+
+
+def _mapping_mode(node_locs: list[tuple[int, int | None]] | None) -> str:
+    if not node_locs:
+        return "line_fallback"
+    has_col = sum(1 for _, c in node_locs if c is not None)
+    if has_col == len(node_locs):
+        return "column_span"
+    if has_col > 0:
+        return "mixed_col_and_line"
+    return "line_fallback"
+
+
+def _count_shared_line_stmts(stmts: list[dict]) -> int:
+    if not stmts:
+        return 0
+    line_freq: dict[int, int] = {}
+    for s in stmts:
+        for ln in range(int(s["start_line"]), int(s["end_line"]) + 1):
+            line_freq[ln] = line_freq.get(ln, 0) + 1
+    return sum(
+        1 for s in stmts if any(line_freq[ln] > 1 for ln in range(int(s["start_line"]), int(s["end_line"]) + 1))
+    )
 
 
 def d3_traceability(
@@ -24,8 +71,10 @@ def d3_traceability(
     ast_statements: list[dict] | None = None,
     ref_source_lines: list[int] | None = None,
     graph_state: str | None = None,
+    ref_node_locs: list[tuple[int, int | None]] | None = None,
+    kept_node_locs: list[tuple[int, int | None]] | None = None,
 ) -> dict:
-    """Compute original line-level D3 + improved Java-AST statement-level D3 (extract vs convert)."""
+    """Compute original line-level D3 + improved Java-AST statement-span D3 (extract vs convert)."""
     invalid = graph_missing or (graph_valid is False)
     unknown_loc = graph_state == "unknown_location"
     exec_set = set(exec_lines)
@@ -34,6 +83,8 @@ def d3_traceability(
     ref_set = set(ref_source_lines) if ref_source_lines is not None else kept_set
     stmts = ast_statements or []
     sink_stmts = [s for s in stmts if s.get("has_sensitive_sink")]
+    n_shared = _count_shared_line_stmts(stmts)
+    map_mode = _mapping_mode(ref_node_locs if ref_node_locs is not None else kept_node_locs)
 
     if unknown_loc:
         return {
@@ -46,6 +97,7 @@ def d3_traceability(
             "total_sink_lines": len(sink_set),
             "n_unmapped_sinks": len(sink_set),
             "n_ast_statements": len(stmts),
+            "n_shared_line_stmts": int(n_shared),
             "mapped_stmts_ref": 0,
             "mapped_stmts_kept": 0,
             "d3_extract": None,
@@ -53,7 +105,8 @@ def d3_traceability(
             "d3_stmt_state": "unknown_location",
             "d3_sink_stmt": None,
             "d3_sink_state": "unknown_location",
-            "d3_reference": "java_ast_statements_and_source_executable_lines",
+            "d3_mapping_mode": "unknown_location",
+            "d3_reference": "java_ast_statement_column_span_with_line_fallback",
         }
 
     if invalid:
@@ -67,6 +120,7 @@ def d3_traceability(
             "total_sink_lines": len(sink_set),
             "n_unmapped_sinks": len(sink_set),
             "n_ast_statements": len(stmts),
+            "n_shared_line_stmts": int(n_shared),
             "mapped_stmts_ref": 0,
             "mapped_stmts_kept": 0,
             "d3_extract": 0.0,
@@ -74,7 +128,8 @@ def d3_traceability(
             "d3_stmt_state": "invalid_graph",
             "d3_sink_stmt": 0.0 if sink_stmts else None,
             "d3_sink_state": "invalid_graph",
-            "d3_reference": "java_ast_statements_and_source_executable_lines",
+            "d3_mapping_mode": "invalid_graph",
+            "d3_reference": "java_ast_statement_column_span_with_line_fallback",
         }
 
     # 1. Line-level D3 (with bug-free multiline-comment line numbers)
@@ -90,10 +145,10 @@ def d3_traceability(
         d3_salient = seen_w / total_w if total_w > 0 else d3_raw
         d3_sink = (mapped_sink / len(sink_set)) if sink_set else d3_raw
 
-    # 2. Improved Java-AST statement-level D3 (splitting Joern extraction vs GNN conversion)
+    # 2. Improved Java-AST statement-span D3 (column-aware when Joern provides columnNumber)
     if stmts:
-        mapped_stmts_ref = sum(1 for s in stmts if _stmt_is_mapped(s, ref_set))
-        mapped_stmts_kept = sum(1 for s in stmts if _stmt_is_mapped(s, kept_set))
+        mapped_stmts_ref = sum(1 for s in stmts if _stmt_is_mapped(s, ref_set, ref_node_locs))
+        mapped_stmts_kept = sum(1 for s in stmts if _stmt_is_mapped(s, kept_set, kept_node_locs))
         d3_extract = mapped_stmts_ref / len(stmts)
         d3_convert = mapped_stmts_kept / len(stmts)
         d3_stmt_state = "ok"
@@ -103,7 +158,7 @@ def d3_traceability(
         d3_stmt_state = "not_applicable"
 
     if sink_stmts:
-        mapped_sink_stmts = sum(1 for s in sink_stmts if _stmt_is_mapped(s, kept_set))
+        mapped_sink_stmts = sum(1 for s in sink_stmts if _stmt_is_mapped(s, kept_set, kept_node_locs))
         d3_sink_stmt = mapped_sink_stmts / len(sink_stmts)
         d3_sink_state = "ok"
     else:
@@ -120,6 +175,7 @@ def d3_traceability(
         "total_sink_lines": int(len(sink_set)),
         "n_unmapped_sinks": int(len(sink_set) - mapped_sink),
         "n_ast_statements": int(len(stmts)),
+        "n_shared_line_stmts": int(n_shared),
         "mapped_stmts_ref": int(mapped_stmts_ref),
         "mapped_stmts_kept": int(mapped_stmts_kept),
         "d3_extract": round(float(d3_extract), 6) if d3_extract is not None else None,
@@ -127,7 +183,8 @@ def d3_traceability(
         "d3_stmt_state": d3_stmt_state,
         "d3_sink_stmt": round(float(d3_sink_stmt), 6) if d3_sink_stmt is not None else None,
         "d3_sink_state": d3_sink_state,
-        "d3_reference": "java_ast_statements_and_source_executable_lines",
+        "d3_mapping_mode": map_mode,
+        "d3_reference": "java_ast_statement_column_span_with_line_fallback",
     }
 
 
@@ -215,6 +272,8 @@ def compute_structural_diagnostics(graph_record: dict) -> dict:
         ast_statements=graph_record.get("ast_statements"),
         ref_source_lines=graph_record.get("ref_source_lines"),
         graph_state=state,
+        ref_node_locs=graph_record.get("ref_node_locs"),
+        kept_node_locs=graph_record.get("kept_node_locs"),
     )
     d4_info = d4_relation_preservation(
         ref_counts=graph_record["ref_counts"],

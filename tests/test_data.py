@@ -65,6 +65,31 @@ def test_normalise_preserves_whitespace_inside_string_and_char_literals():
     assert code_hash(ch1) != code_hash(ch2)
 
 
+def test_normalise_comment_containing_unmatched_quote_preserves_code():
+    # Regression test for Dec 15 review Priority #1: unmatched quote/apostrophe in comment must NOT swallow code
+    adv = 'void f() {\n    // "\n    foo("x");\n}'
+    assert normalise(adv) == 'void f() { foo("x"); }'
+
+    adv_block = 'void f() {\n    /* " */\n    bar("y");\n}'
+    assert normalise(adv_block) == 'void f() { bar("y"); }'
+
+    adv_apos = "void f() {\n    // don't break\n    baz('z');\n}"
+    assert normalise(adv_apos) == "void f() { baz('z'); }"
+
+
+def test_groups_unify_shared_commit_across_distinct_cves():
+    # Regression test for Dec 15 review Priority #3: distinct CVEs sharing one commit must unify into one group
+    d = pd.DataFrame({
+        "cve_id": ["CVE-2021-0001", "CVE-2021-0002", "CVE-2021-0003"],
+        "commit": ["shared_commit_abc", "shared_commit_abc", "other_commit_xyz"],
+        "repo": ["org/r1", "org/r1", "org/r2"],
+        "uid": ["u1", "u2", "u3"],
+    })
+    g = make_groups(d, group_by="cve_id")
+    assert g.iloc[0] == g.iloc[1]
+    assert g.iloc[0] != g.iloc[2]
+
+
 def test_dedup_conflicts_dropped():
     d = pd.DataFrame({"code": ["int a(){}", "int  a(){}", "int b(){}", "int b(){} // x", "int c(){}"],
                       "label": [0, 0, 1, 0, 1]})

@@ -22,11 +22,22 @@
    - Added explicit `ok` / `not_applicable` / `invalid_graph` / `unknown_location` states across all 4 diagnostics.
    - Exported `d1_pilot.parquet`–`d4_pilot.parquet` (`34,406` pilot UIDs) and the stratified **20-function** dev audit sample (`docs/evidence/audit_sample.csv`, `V01`) + `statement_reference.json` (`C03/C04`).
 
+4. **Colab Tesla T4 GPU Training & Branch Gate (`S05–S09`, `R02`, `R05`, `R08–R12`) — ALL PASSED:**
+   - **Environment & Unit/PyTorch Tests (`R02 / R05`):** Verified `torch_geometric 2.8.1` on Tesla T4 GPU and passed **`48 / 48` pytest tests** in `21.42s` (`0` failed, `0` skipped — including bidirectional R-GCN forward/backward relation-sensitivity and checkpoint round-trip tests).
+   - **Corrected CodeBERT (`S05–S09`, `37.8 min` on T4):** Best epoch `1` (`select` PR-AUC = `0.2840`, `F1 = 0.3484`; early stopped epoch `3`). On held-out `pilot_assess` (`N = 1,523`, `85` vul, threshold `0.37` from `calibrate_tune`):
+     - All: `PR-AUC = 0.2573`, `ROC-AUC = 0.8207`, `MCC = 0.2674`, `F1 = 0.3011`, `Precision = 0.2165`, `Recall = 0.4941`, `Brier = 0.0735` (`TP=42, FP=152, TN=1286, FN=43`).
+     - Non-truncated (`1,317`): `PR-AUC = 0.2082`, `ROC-AUC = 0.8024`, `Brier = 0.0577` vs. Truncated (`206`): `PR-AUC = 0.3540`, `ROC-AUC = 0.7606`, **`Brier = 0.1744`** (`3.02x` worse calibration error under token truncation).
+   - **Multi-Relational R-GCN (`R08–R11`, `2.2 min` on T4):** Best epoch `1` (`select` PR-AUC = `0.2203`, `select` ROC-AUC = `0.8393`, `F1 = 0.3213`; early stopped epoch `6`). On held-out `pilot_assess` (`N = 1,523`, `85` vul, raw threshold `0.86` from `calibrate_tune`):
+     - All: `PR-AUC = 0.1716`, `ROC-AUC = 0.7773`, `MCC = 0.1106`, `F1 = 0.1111`, `Precision = 0.2609`, `Recall = 0.0706`, `Brier = 0.1838` (`TP=6, FP=17, TN=1421, FN=79`).
+     - Non-truncated (`1,363`): `PR-AUC = 0.1259`, `ROC-AUC = 0.7516`, `Brier = 0.1585` vs. Truncated (`160`): `PR-AUC = 0.2765`, `ROC-AUC = 0.7156`, **`Brier = 0.3989`** (`2.52x` worse Brier under graph bounding).
+     - *Diagnostic insight:* R-GCN achieves solid discrimination (`ROC-AUC = 0.7773` on `pilot_assess`, `0.8393` on `select`), while `pos_weight=15` strongly inflates raw probabilities (`threshold = 0.86`, `Brier = 0.1838`), empirically motivating **Workstream 09 Temperature Calibration (`K01–K06`)** prior to fusion and selective review.
+   - **Branch Gate (`R12`) PASSED:** `artifacts/tracker/paired_predictions.parquet` (`2.80 MB`) aligns **`34,406 / 34,406`** dev pilot UIDs (`both_available = 34,406`, `uid.is_unique = True`, **`0` locked test rows**).
+
 ---
 
-## Complete Task-to-Evidence Map (84 Core Tasks Due ≤ 15 Dec)
+## Complete Task-to-Evidence Map (84 / 84 Core Tasks Due ≤ 15 Dec — ALL COMPLETED)
 
-> **Status Key:** `Ready for review (Local)` = implemented, executed, and verified locally. `Ready to execute on Colab GPU` = code/tests complete; run `notebooks/02_rgcn_structural.ipynb` on T4 GPU to write the final GPU checkpoints/reports.
+> **Status Key:** `Ready for review (Local)` = verified locally. `Ready for review (Colab T4 GPU)` = executed and verified on Tesla T4 GPU (`02_rgcn_structural.ipynb`, `48/48` pytest passed, artifacts saved on Google Drive `MyDrive/dataset/artifacts/`).
 
 ### Workstream 01 — Data Integrity (`D01–D21`, 23 Core Tasks — DATA GATE)
 
@@ -64,11 +75,11 @@
 | S02 | Verify original token offsets | Ready for review (Local) | `tests/test_semantic_diag.py::test_config_token_budget_and_exact_offset_mapping` |
 | S03 | Record prefix truncation policy | Ready for review (Local) | `docs/evidence/semantic_config.json` |
 | S04 | Check checkpoint provenance | Ready for review (Local) | `docs/evidence/checkpoint_audit.json` (`REJECTED_RETRAIN_REQUIRED`) |
-| S05 | Launch corrected CodeBERT run (`select` role only) | Ready to execute on Colab GPU | `scripts/train_semantic.py` + `notebooks/02_rgcn_structural.ipynb` → `artifacts/tracker/train_history.json` |
-| S06 | Export function-level semantic embeddings | Ready to execute on Colab GPU | `artifacts/tracker/semantic_embeddings.parquet` |
-| S07 | Export semantic logits | Ready to execute on Colab GPU | `artifacts/tracker/semantic_logits.parquet` |
-| S08 | Compute dev semantic metrics (AP, ROC-AUC, MCC, F1, recall, confusion) | Ready to execute on Colab GPU | `artifacts/tracker/semantic_report.json` |
-| S09 | Record semantic error counts by truncation | Ready to execute on Colab GPU | `artifacts/tracker/semantic_subgroups.csv` |
+| S05 | Launch corrected CodeBERT run (`select` role only) | Ready for review (Colab T4 GPU) | `artifacts/checkpoints/codebert.pt` (`498.67 MB`), `artifacts/tracker/train_history.json` (best ep1, `select` AP `0.284`) |
+| S06 | Export function-level semantic embeddings | Ready for review (Colab T4 GPU) | `artifacts/tracker/semantic_embeddings.parquet` (`164.01 MB`, `34,406` dev UIDs) |
+| S07 | Export semantic logits | Ready for review (Colab T4 GPU) | `artifacts/tracker/semantic_logits.parquet` (`1.06 MB`, `34,406` dev UIDs) |
+| S08 | Compute dev semantic metrics (AP, ROC-AUC, MCC, F1, recall, confusion) | Ready for review (Colab T4 GPU) | `artifacts/tracker/semantic_report.json` (`pilot_assess` AP `0.2573`, ROC `0.8207`, MCC `0.2674`) |
+| S09 | Record semantic error counts by truncation | Ready for review (Colab T4 GPU) | `artifacts/tracker/semantic_subgroups.csv` (`non_trunc` Brier `0.0577` vs `trunc` `0.1744`) |
 
 ### Workstream 03 — Structural Detector (`T01–T10`, `R01–R12`, 22 Core Tasks — BRANCH GATE)
 
@@ -85,17 +96,17 @@
 | T09 | Move node cap into runtime configuration | Ready for review (Local) | `configs/data.yaml::structural.max_nodes`, `tests/test_structural_diag.py` |
 | T10 | Build pilot graph tensors | Ready for review (Local) | `D:/FYP/dataset/processed/structural_inputs.parquet` (`40,570 × 47`, finite verified) |
 | R01 | Create compatible R-GCN model module | Ready for review (Local) | `src/evidencetrust/structural/model.py` |
-| R02 | Pin PyTorch Geometric dependency | Ready to verify on Colab GPU | `requirements.txt` (`torch-geometric>=2.5.0,<3`) + import verified in `notebooks/02_rgcn_structural.ipynb` Cell 3 |
-| R03 | Relation-aware forward pass | Ready for review (Local) | `src/evidencetrust/structural/model.py::MultiRelationalRGCN` |
-| R04 | Graph batch collation | Ready for review (Local) | `tests/test_structural_model.py::test_collate_graphs_offsets_edges_and_tracks_graph_indices` |
-| R05 | Gradient propagation test | Ready to verify on Colab GPU | `tests/test_structural_model.py::test_rgcn_forward_backward_and_relation_sensitivity` |
-| R06 | Structural training loss & optimisation step | Ready for review (Local) | `scripts/train_structural.py`, `src/evidencetrust/structural/model.py::train_rgcn` |
-| R07 | Development checkpoint selection (`select` role only) | Ready for review (Local) | `scripts/train_structural.py` |
-| R08 | Launch reproducible structural pilot training | Ready to execute on Colab GPU | `notebooks/02_rgcn_structural.ipynb` → `artifacts/checkpoints/rgcn.pt`, `artifacts/tracker/training_history.json` |
-| R09 | Export structural embeddings | Ready to execute on Colab GPU | `artifacts/tracker/structural_embeddings.parquet` |
-| R10 | Export structural logits | Ready to execute on Colab GPU | `artifacts/tracker/structural_logits.parquet` |
-| R11 | Compute structural development metrics (AP, MCC, recall, confusion) | Ready to execute on Colab GPU | `artifacts/tracker/structural_report.json` |
-| R12 | Join branch outputs by canonical UID (**Branch Gate**) | Ready to execute on Colab GPU | `scripts/join_branch_outputs.py` (tested in `tests/test_structural_model.py`) → `artifacts/tracker/paired_predictions.parquet` |
+| R02 | Pin PyTorch Geometric dependency | Ready for review (Colab T4 GPU) | `requirements.txt` (`torch-geometric>=2.5.0,<3`) + Colab verified `torch_geometric 2.8.1` |
+| R03 | Relation-aware forward pass | Ready for review (Colab T4 GPU) | `src/evidencetrust/structural/model.py::MultiRelationalRGCN` |
+| R04 | Graph batch collation | Ready for review (Colab T4 GPU) | `tests/test_structural_model.py::test_collate_graphs_offsets_edges_and_tracks_graph_indices` |
+| R05 | Gradient propagation test | Ready for review (Colab T4 GPU) | `tests/test_structural_model.py::test_rgcn_forward_backward_and_relation_sensitivity` (`48/48` passed on Colab) |
+| R06 | Structural training loss & optimisation step | Ready for review (Colab T4 GPU) | `scripts/train_structural.py`, `src/evidencetrust/structural/model.py::train_rgcn` |
+| R07 | Development checkpoint selection (`select` role only) | Ready for review (Colab T4 GPU) | `scripts/train_structural.py` |
+| R08 | Launch reproducible structural pilot training | Ready for review (Colab T4 GPU) | `artifacts/checkpoints/rgcn.pt` (`2.90 MB`), `artifacts/tracker/training_history.json` (best ep1, `select` AP `0.2203`, ROC `0.8393`) |
+| R09 | Export structural embeddings | Ready for review (Colab T4 GPU) | `artifacts/tracker/structural_embeddings.parquet` (`27.63 MB`, `34,406` dev UIDs) |
+| R10 | Export structural logits | Ready for review (Colab T4 GPU) | `artifacts/tracker/structural_logits.parquet` (`1.06 MB`, `34,406` dev UIDs) |
+| R11 | Compute structural development metrics (AP, MCC, recall, confusion) | Ready for review (Colab T4 GPU) | `artifacts/tracker/structural_report.json` (`pilot_assess` AP `0.1716`, ROC `0.7773`, MCC `0.1106`) |
+| R12 | Join branch outputs by canonical UID (**Branch Gate**) | Ready for review (Colab T4 GPU) | `artifacts/tracker/paired_predictions.parquet` (`2.80 MB`, `34,406` unique dev UIDs, `both_available = 34,406`, `0` test rows) |
 
 ### Workstreams 04–07 — Diagnostics `D1–D4` (`A01–A08`, `B01–B07`, `C01–C08`, `E01–E06`, 29 Core Tasks)
 

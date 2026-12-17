@@ -179,3 +179,23 @@ def test_d4_zero_applicable_relations_state_and_edge_direction_identity():
     }
     rec = convert_joern_dict(g, JAVA_CODE, max_nodes=128)
     assert rec["ref_counts"]["CFG"] == 2 and rec["kept_counts"]["CFG"] == 2
+
+
+def test_d3_column_span_distinguishes_multiple_statements_on_one_line():
+    # Dec 15 review Section 8.3: 3 statements on 1 line with only 1 Joern node mapped -> must score 1/3, NOT 1.0!
+    one_line_code = "void f() {\n  int a = 10; process(a); return a;\n}"
+    # Line 2 (Joern lineNumber 3): `int a = 10;` starts at col 3; `process(a);` at col 15; `return a;` at col 27
+    g_one_stmt_only = {
+        "nodes": [
+            {"id": 10, "_label": "METHOD", "lineNumber": 2, "columnNumber": 1, "order": 1, "name": "f", "code": "void f()"},
+            {"id": 11, "_label": "LOCAL", "lineNumber": 3, "columnNumber": 3, "order": 1, "name": "a", "code": "int a = 10"},
+        ],
+        "edges": [{"outNode": 10, "inNode": 11, "etype": "AST"}],
+    }
+    rec = convert_joern_dict(g_one_stmt_only, one_line_code, max_nodes=128)
+    diag = compute_structural_diagnostics(rec)
+    assert diag["d3_mapping_mode"] == "column_span"
+    assert diag["n_ast_statements"] == 3
+    assert diag["n_shared_line_stmts"] == 3
+    assert diag["mapped_stmts_kept"] == 1
+    assert abs(diag["d3_convert"] - 1.0 / 3.0) < 1e-5

@@ -17,14 +17,14 @@ def _is_valid(series: pd.Series) -> pd.Series:
 
 
 def _union_linked_families(df: pd.DataFrame, base_groups: pd.Series) -> pd.Series:
-    """Merge groups whose vulnerable `code_after` matches another record's `code` (Task D07/D09).
-
-    Ensures pre-fix vulnerable functions and their patched post-fix versions appearing later under
-    a different CVE/commit can NEVER land in separate partitions.
+    """Merge groups violating declared grouping constraints (Tasks D07 / D09):
+      1. Records sharing the same non-empty `commit` (even across distinct CVE IDs) are unified.
+      2. Records whose vulnerable `code_after` matches another record's `code` (normalised hash)
+         are unified so pre-fix/post-fix families can never cross partition boundaries.
     """
-    if "code" not in df.columns or "code_after" not in df.columns:
-        return base_groups
-    if not df["code_after"].notna().any():
+    has_commit = "commit" in df.columns
+    has_code_after = "code" in df.columns and "code_after" in df.columns and df["code_after"].notna().any()
+    if not has_commit and not has_code_after:
         return base_groups
 
     g_vals = base_groups.tolist()
@@ -46,19 +46,32 @@ def _union_linked_families(df: pd.DataFrame, base_groups: pd.Series) -> pd.Serie
             else:
                 parent[ra] = rb
 
-    # Map normalized code hash -> groups owning that code
-    norm_col = df["norm_hash"].tolist() if "norm_hash" in df.columns else [code_hash(str(c)) for c in df["code"]]
-    hash_to_groups: dict[str, set[str]] = {}
-    for h, g in zip(norm_col, g_vals):
-        hash_to_groups.setdefault(h, set()).add(g)
+    # Constraint 1: shared commit must never cross partitions even across distinct CVE IDs
+    if has_commit:
+        valid_cm = _is_valid(df["commit"])
+        cm_to_group: dict[str, str] = {}
+        for cm, ok, g in zip(df["commit"], valid_cm, g_vals):
+            if not ok:
+                continue
+            key = str(cm).strip()
+            if key in cm_to_group:
+                union(cm_to_group[key], g)
+            else:
+                cm_to_group[key] = g
 
-    # Link every vulnerable row's patched code_after to any row whose code has the same normalized hash
-    for ca, g in zip(df["code_after"], g_vals):
-        if pd.isna(ca) or not str(ca).strip():
-            continue
-        ha = code_hash(str(ca))
-        for other_g in hash_to_groups.get(ha, ()):
-            union(g, other_g)
+    # Constraint 2: linked vulnerable code_after <-> code families across CVEs
+    if has_code_after:
+        norm_col = df["norm_hash"].tolist() if "norm_hash" in df.columns else [code_hash(str(c)) for c in df["code"]]
+        hash_to_groups: dict[str, set[str]] = {}
+        for h, g in zip(norm_col, g_vals):
+            hash_to_groups.setdefault(h, set()).add(g)
+
+        for ca, g in zip(df["code_after"], g_vals):
+            if pd.isna(ca) or not str(ca).strip():
+                continue
+            ha = code_hash(str(ca))
+            for other_g in hash_to_groups.get(ha, ()):
+                union(g, other_g)
 
     merged = [find(g) for g in g_vals]
     return pd.Series(merged, index=base_groups.index, dtype=str)
