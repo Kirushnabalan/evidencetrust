@@ -1,9 +1,4 @@
 {
-  "task_ids": [
-    "C03",
-    "C04",
-    "V01"
-  ],
   "n_functions": 20,
   "functions": [
     {

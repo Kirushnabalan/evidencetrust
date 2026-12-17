@@ -1,5 +1,5 @@
 {
-  "manifest_version": "v2.0-dec2026",
+  "manifest_version": "v2.0",
   "raw": {
     "total": 41949,
     "vul": 2433,
@@ -28,7 +28,7 @@
     "output_non_vul": 38252,
     "output_vul_ratio": 0.0571
   },
-  "delta_vs_1dec_baseline": {
+  "delta_vs_v1_baseline": {
     "baseline_n": 40578,
     "corrected_n": 40570,
     "removed_uids_count": 8,

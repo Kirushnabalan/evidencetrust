@@ -217,7 +217,7 @@ def test_analyse_structural_protocol_select_vs_report_and_cross_branch():
 
 
 def test_join_branch_outputs_preserves_masks_and_refuses_test():
-    # Task R12: canonical UID join retains unmatched/unavailable rows with explicit availability masks
+    # Canonical UID join retains unmatched/unavailable rows with explicit availability masks
     spec = importlib.util.spec_from_file_location("join_branch_outputs", ROOT / "scripts" / "join_branch_outputs.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -242,7 +242,7 @@ def test_join_branch_outputs_preserves_masks_and_refuses_test():
     assert summ["neither_available_count"] == 1
     assert bool(paired.loc[paired["uid"] == "u3", "neither_available"].iloc[0]) is True
 
-    # Dec 15 Priority #7: conflicting split, label, or dev_role metadata MUST be rejected with ValueError
+    # Conflicting split, label, or dev_role metadata MUST be rejected with ValueError
     bad_sem = pd.DataFrame([
         {"uid": "u1", "split": "train", "label": 0, "dev_role": "base_train", "logit_sem": 1.2, "prob_sem": 0.77, "sem_available": True},
     ])
@@ -262,9 +262,11 @@ def test_join_branch_outputs_preserves_masks_and_refuses_test():
         assert "label" in str(exc).lower()
 
 
-def test_scripts_and_notebook_02_are_valid():
+def test_pipeline_scripts_and_training_notebook_are_valid():
+    import sys
     for rel in (
-        "scripts/run_data_gate.py",
+        "scripts/freeze_dataset_manifest.py",
+        "scripts/audit_diagnostics.py",
         "scripts/train_semantic.py",
         "scripts/train_structural.py",
         "scripts/join_branch_outputs.py",
@@ -272,6 +274,7 @@ def test_scripts_and_notebook_02_are_valid():
     ):
         spec = importlib.util.spec_from_file_location(Path(rel).stem, ROOT / rel)
         mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
         spec.loader.exec_module(mod)
         assert hasattr(mod, "main")
 

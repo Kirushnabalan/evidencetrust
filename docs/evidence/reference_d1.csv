@@ -1,0 +1,21 @@
+uid,audit_stratum,dev_role,func_name,ref_n_tokens,ref_n_visible_tokens,ref_visible_char_end,ref_d1_raw,ref_n_calls,ref_n_visible_calls,ref_d1_call,ref_d1_call_state,ref_n_sinks,ref_n_visible_sinks,ref_d1_sink,ref_d1_sink_state,sink_ambiguity_notes,auto_n_tokens,auto_d1_raw,auto_d1_legacy_regex,auto_d1_call_complete,auto_d1_call_state,auto_d1_sink_complete,auto_d1_sink_state
+0e74b73fe55833da,short_full_graph,fusion_fit,openURL,472,472,671,1.0,6,6,1.0,ok,0,0,,not_applicable,,472,1.0,1.0,1.0,ok,,not_applicable
+ccace5576a16611d,short_full_graph,fusion_fit,jsonbFunction,192,192,369,1.0,6,6,1.0,ok,0,0,,not_applicable,,192,1.0,1.0,1.0,ok,,not_applicable
+db9dc01885dab531,short_full_graph,fusion_fit,isExternalClient,48,48,168,1.0,2,2,1.0,ok,0,0,,not_applicable,,48,1.0,1.0,1.0,ok,,not_applicable
+6d3ddc6e6b9c7d0b,short_full_graph,select,getWriter,44,44,104,1.0,0,0,,not_applicable,0,0,,not_applicable,,44,1.0,1.0,,not_applicable,,not_applicable
+6e4aad7390f0ee5f,short_full_graph,fusion_fit,isControllerAMonkey,63,63,155,1.0,0,0,,not_applicable,0,0,,not_applicable,,63,1.0,1.0,,not_applicable,,not_applicable
+4842a3bb1d88c0a1,sem_only_truncated,fusion_fit,setForegroundDispatch,628,510,944,0.812102,5,3,0.6,ok,0,0,,not_applicable,,628,0.812102,0.666667,0.6,ok,,not_applicable
+0cf1c09cea7eb964,sem_only_truncated,select,publishDiagnostics,514,510,1532,0.992218,16,16,1.0,ok,0,0,,not_applicable,,514,0.992218,1.0,1.0,ok,,not_applicable
+fa3983f4f7f8762e,sem_only_truncated,select,startProxyOperation,854,510,1194,0.59719,13,7,0.538462,ok,0,0,,not_applicable,,854,0.59719,0.714286,0.538462,ok,,not_applicable
+c0eff51015d32d4c,sem_only_truncated,select,uriWithAddedParameters,541,510,1204,0.942699,12,11,0.916667,ok,0,0,,not_applicable,,541,0.942699,0.923077,0.916667,ok,,not_applicable
+c520cb141c39a3a6,sem_only_truncated,calibrate_tune,switchUser,613,510,1113,0.831974,14,10,0.714286,ok,0,0,,not_applicable,,613,0.831974,0.785714,0.714286,ok,,not_applicable
+bf41b49eba27ae42,str_only_truncated,calibrate_tune,run,477,477,1338,1.0,20,20,1.0,ok,1,1,1.0,ok,FileSystemService.getInstance() (non-crypto singleton matched by name-only sink list),477,1.0,1.0,1.0,ok,1.0,ok
+3479ff163aa79b82,str_only_truncated,calibrate_tune,contextRefreshed,427,427,1353,1.0,13,13,1.0,ok,1,1,1.0,ok,,427,1.0,1.0,1.0,ok,1.0,ok
+7d3384754d26a995,str_only_truncated,calibrate_tune,restoreProject,439,439,1196,1.0,13,13,1.0,ok,1,1,1.0,ok,,439,1.0,1.0,1.0,ok,1.0,ok
+8c7eff4eb35edcf9,str_only_truncated,select,migrate29,318,318,882,1.0,22,22,1.0,ok,0,0,,not_applicable,,318,1.0,1.0,1.0,ok,,not_applicable
+808ab467ce6d8c3c,str_only_truncated,select,createPagerdutyEvent,387,387,1099,1.0,25,25,1.0,ok,1,1,1.0,ok,event.getInstance() (non-crypto singleton matched by name-only sink list),387,1.0,1.0,1.0,ok,1.0,ok
+b209a68bdedfb920,dual_truncated,calibrate_tune,bindBackupAgent,1422,510,1124,0.35865,18,8,0.444444,ok,0,0,,not_applicable,,1422,0.35865,0.473684,0.444444,ok,,not_applicable
+dc22241939b732bf,dual_truncated,select,migrate61,2916,510,1344,0.174897,178,35,0.196629,ok,0,0,,not_applicable,,2916,0.174897,0.206704,0.196629,ok,,not_applicable
+783e726b31f72853,dual_truncated,calibrate_tune,bindBackupAgent,1802,510,1189,0.283019,22,7,0.318182,ok,0,0,,not_applicable,,1802,0.283019,0.347826,0.318182,ok,,not_applicable
+dc209ba0a1fbe89d,dual_truncated,fusion_fit,convertToAccurateDouble,804,510,1118,0.634328,33,19,0.575758,ok,0,0,,not_applicable,,804,0.634328,0.588235,0.575758,ok,,not_applicable
+95c55fdbf1110849,dual_truncated,calibrate_tune,makeNewCacheFile,841,510,990,0.606421,19,12,0.631579,ok,3,3,1.0,ok,CacheLRUWrapper.getInstance() (non-crypto singleton matched by name-only sink list),841,0.606421,0.730769,0.631579,ok,1.0,ok

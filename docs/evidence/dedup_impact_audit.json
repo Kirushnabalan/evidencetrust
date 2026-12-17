@@ -1,5 +1,5 @@
 {
-  "task": "Dec 15 Review Priorities #1-#3 Dataset Impact Audit",
+  "audit_name": "Single-Pass Java Lexical Scanner Dataset Impact Audit",
   "adversarial_comment_quote_test": {
     "input": "void f() {\n    // \"\n    foo(\"x\");\n}",
     "normalised": "void f() { foo(\"x\"); }",
@@ -41,7 +41,7 @@
     "commit_overlap": {"train_val": 0, "train_test": 0, "val_test": 0},
     "duplicate_hash_overlap_fixed_lexer": {"train_val": 0, "train_test": 0, "val_test": 0},
     "code_after_cross_split_matches_fixed_lexer": 0,
-    "retraining_decision": "NO_RETRAIN_REQUIRED: v2.0-dec2026 (40,570 rows) is a strict zero-leakage subset of the 40,578 fixed-lexer set (only 8 non-vul Android rows = 0.0197% were over-dropped; 0 vul rows affected; 0 cross-split leakage). Retaining v2.0-dec2026 preserves locked-test discipline and trained Colab checkpoints."
+    "retraining_decision": "NO_RETRAIN_REQUIRED: frozen v2.0 (40,570 rows) is a strict zero-leakage subset of the 40,578 fixed-lexer set (only 8 non-vul Android rows = 0.0197% were over-dropped; 0 vul rows affected; 0 cross-split leakage). Retaining v2.0 preserves locked-test discipline and trained branch checkpoints."
   },
   "new_linked_family_check": {
     "cve_overlap_total": 0,

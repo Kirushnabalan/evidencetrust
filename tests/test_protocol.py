@@ -66,7 +66,7 @@ def test_analyse_picks_threshold_on_select_and_reports_on_report():
 
 
 def test_linked_vul_fixed_family_cannot_cross_partitions():
-    # Task D07: linked CVE / commit / code_after versions must stay in one partition
+    # Linked CVE / commit / code_after versions must stay in one partition
     rows = []
     for c in range(60):
         for f in range(4):
@@ -103,7 +103,7 @@ def test_linked_vul_fixed_family_cannot_cross_partitions():
 
 
 def test_dev_roles_are_cve_disjoint_and_refuse_locked_test():
-    # Tasks D17 & D19: dev roles are CVE-disjoint across select/fusion_fit/calibrate_tune/pilot_assess and reject test
+    # Development roles are CVE-disjoint across select/fusion_fit/calibrate_tune/pilot_assess and reject test
     val = _val_frame(n_cves=80, seed=1)
     tr = val.iloc[:20].copy()
     tr["split"] = "train"
@@ -132,7 +132,7 @@ def test_dev_roles_are_cve_disjoint_and_refuse_locked_test():
 
 
 def test_cache_manifest_invalidates_on_data_config_or_tokenizer_mismatch(tmp_path):
-    # Task D21: mismatched data/config/tokenizer hash invalidates cache
+    # Mismatched data, config, tokenizer, source-code hash, or artifact checksum invalidates cache
     cache_file = tmp_path / "semantic_inputs.parquet"
     cache_file.write_bytes(b"fake-parquet")
     cfg = {"max_tokens": 510, "seed": 42}
@@ -150,7 +150,7 @@ def test_cache_manifest_invalidates_on_data_config_or_tokenizer_mismatch(tmp_pat
     ok_t, r_t = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="other-tokenizer")
     assert not ok_t and r_t == "tokenizer_or_schema_mismatch"
 
-    # Dec 15 Priority #4: source code hash mismatch & actual artifact tampering must invalidate cache
+    # Source-code hash mismatch & artifact tampering must invalidate cache
     write_cache_manifest(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v1")
     ok_src, r_src = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v2")
     assert not ok_src and r_src == "code_hash_mismatch"
@@ -159,7 +159,7 @@ def test_cache_manifest_invalidates_on_data_config_or_tokenizer_mismatch(tmp_pat
     ok_art, r_art = is_cache_valid(cache_file, data_hash="abc123", config_params=cfg, tokenizer_or_schema="cb", code_hash="src_v1")
     assert not ok_art and r_art == "artifact_checksum_mismatch"
 
-    # Dec 15 Priority #5: verify_frozen_manifest hard-fails on missing manifest or mismatched artifact hash
+    # verify_frozen_manifest hard-fails on missing manifest or mismatched artifact hash
     import json
     splits_dir = tmp_path / "splits"
     splits_dir.mkdir()

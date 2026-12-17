@@ -1,6 +1,5 @@
 {
-  "task_id": "S04",
-  "manifest_version_target": "v2.0-dec2026",
+  "manifest_version_target": "v2.0",
   "frozen_train_count": 28363,
   "frozen_train_ids_sha256": "89c5cd340403fa8c179a2418628ef9054b2acff4dad82879c6ef3457b5bf0e3d",
   "existing_preds_file": "semantic.parquet",
@@ -8,7 +7,7 @@
   "exact_train_id_match": false,
   "old_train_uids_now_in_new_val": 4171,
   "old_train_uids_now_in_new_test": 3567,
-  "prior_selection_protocol_issue": "Historical Week-2 checkpoint selected best epoch on full val (6,113 rows) before isolated dev_role='select' existed.",
+  "prior_selection_protocol_issue": "Prior v1 checkpoint selected best epoch on full val (6,113 rows) before isolated dev_role='select' existed.",
   "decision": "REJECTED_RETRAIN_REQUIRED",
-  "action_required": "Re-run scripts/train_semantic.py on Colab GPU (Task S05) using frozen v2.0-dec2026 train split and dev_role='select' early stopping."
+  "action_required": "Re-run scripts/train_semantic.py using frozen v2.0 train split and dev_role='select' early stopping."
 }

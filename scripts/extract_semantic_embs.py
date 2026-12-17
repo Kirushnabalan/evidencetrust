@@ -1,7 +1,7 @@
 """Extract frozen CodeBERT [CLS] embeddings for train + val only (test locked).
 
 Saves `artifacts/preds/semantic_embs.npz` (float16, ~50 MB) alongside `semantic.parquet`
-so Order 5's Rival 3 (Deep Combining: CodeBERT [CLS] + R-GCN graph_emb) can train cleanly
+so downstream multimodal fusion baselines (CodeBERT [CLS] + R-GCN graph embeddings) can train
 without re-running CodeBERT.
 """
 from __future__ import annotations

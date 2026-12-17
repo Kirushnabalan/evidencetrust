@@ -1,6 +1,6 @@
-"""Join semantic & structural branch outputs by canonical UID with strict metadata & provenance checks (Task R12).
+"""Join semantic & structural branch outputs by canonical UID with strict metadata & provenance checks.
 
-Produces `artifacts/tracker/paired_predictions.parquet` containing unique, canonical-UID-aligned rows
+Produces `artifacts/experiments/paired_predictions.parquet` containing unique, canonical-UID-aligned rows
 across the development pilot cohort (`train + val` only; `0` test rows), retaining unmatched/unavailable
 branch cases via explicit `sem_available` and `str_available` boolean masks.
 
@@ -114,7 +114,6 @@ def join_branches(
     assert np.isfinite(paired.loc[paired["str_available"], "logit_str"]).all()
 
     summary = {
-        "task_id": "R12",
         "n_rows": int(len(paired)),
         "test_rows": 0,
         "metadata_alignment_verified": ["uid", "split", "label", "dev_role"],
@@ -136,21 +135,21 @@ def main() -> None:
     a = ap.parse_args()
 
     cfg = load_config(a.config, a.drive_root)
-    tracker_dir = Path(cfg["drive_root"]) / "artifacts" / "tracker"
+    experiments_dir = Path(cfg["abs"].get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
 
-    pilot_df = pd.read_csv(tracker_dir / "pilot_cohort.csv")
-    sem_logits = pd.read_parquet(tracker_dir / "semantic_logits.parquet")
-    str_logits = pd.read_parquet(tracker_dir / "structural_logits.parquet")
+    pilot_df = pd.read_csv(experiments_dir / "pilot_cohort.csv")
+    sem_logits = pd.read_parquet(experiments_dir / "semantic_logits.parquet")
+    str_logits = pd.read_parquet(experiments_dir / "structural_logits.parquet")
 
-    d1 = pd.read_parquet(tracker_dir / "d1_pilot.parquet") if (tracker_dir / "d1_pilot.parquet").exists() else None
-    d2 = pd.read_parquet(tracker_dir / "d2_pilot.parquet") if (tracker_dir / "d2_pilot.parquet").exists() else None
-    d3 = pd.read_parquet(tracker_dir / "d3_pilot.parquet") if (tracker_dir / "d3_pilot.parquet").exists() else None
-    d4 = pd.read_parquet(tracker_dir / "d4_pilot.parquet") if (tracker_dir / "d4_pilot.parquet").exists() else None
+    d1 = pd.read_parquet(experiments_dir / "d1_pilot.parquet") if (experiments_dir / "d1_pilot.parquet").exists() else None
+    d2 = pd.read_parquet(experiments_dir / "d2_pilot.parquet") if (experiments_dir / "d2_pilot.parquet").exists() else None
+    d3 = pd.read_parquet(experiments_dir / "d3_pilot.parquet") if (experiments_dir / "d3_pilot.parquet").exists() else None
+    d4 = pd.read_parquet(experiments_dir / "d4_pilot.parquet") if (experiments_dir / "d4_pilot.parquet").exists() else None
 
     paired, summary = join_branches(pilot_df, sem_logits, str_logits, d1, d2, d3, d4)
-    out_path = tracker_dir / "paired_predictions.parquet"
+    out_path = experiments_dir / "paired_predictions.parquet"
     paired.to_parquet(out_path, index=False)
-    sum_path = tracker_dir / "paired_predictions_summary.json"
+    sum_path = experiments_dir / "paired_predictions_summary.json"
     sum_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2), flush=True)
     print("saved ->", out_path, "and", sum_path, flush=True)

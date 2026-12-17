@@ -1,7 +1,6 @@
 {
-  "task_id": "T01",
   "representative_uid": "bac5e055ebdccf0f",
-  "raw_graph_source": "D:/FYP/dataset/raw/megavul_graph/ (Joern javasrc2cpg JSON)",
+  "raw_graph_source": "raw/megavul_graph/ (Joern javasrc2cpg JSON)",
   "sample_node_count": 197,
   "sample_edge_count": 849,
   "node_fields": [

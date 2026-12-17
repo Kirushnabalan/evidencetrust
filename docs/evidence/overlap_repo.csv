@@ -1,4 +1,4 @@
 partition_pair,repo_overlap,policy_note
-train_val,30,Primary split is CVE-grouped (not repository-disjoint); disclosed explicitly per D08/D16.
-train_test,31,Primary split is CVE-grouped (not repository-disjoint); disclosed explicitly per D08/D16.
-val_test,13,Primary split is CVE-grouped (not repository-disjoint); disclosed explicitly per D08/D16.
+train_val,30,Primary split is CVE-grouped and linked-family-controlled (not repository-disjoint).
+train_test,31,Primary split is CVE-grouped and linked-family-controlled (not repository-disjoint).
+val_test,13,Primary split is CVE-grouped and linked-family-controlled (not repository-disjoint).

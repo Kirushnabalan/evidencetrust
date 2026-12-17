@@ -140,7 +140,7 @@ def verify_frozen_manifest(splits_dir: str | Path, required_files: dict[str, str
     mp = Path(splits_dir) / "split_manifest.json"
     if not mp.is_file():
         raise FileNotFoundError(
-            f"Frozen split_manifest.json missing at {mp}. Close the Data Gate before training."
+            f"Frozen split_manifest.json missing at {mp}. Run scripts/freeze_dataset_manifest.py before training."
         )
     manifest = json.loads(mp.read_text(encoding="utf-8"))
     expected_hashes = manifest.get("sha256") or {}

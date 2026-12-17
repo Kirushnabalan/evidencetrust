@@ -125,7 +125,7 @@ def test_encode_one_has_original_and_improved_fields():
 
 
 def test_config_token_budget_and_exact_offset_mapping():
-    # Tasks S01 / S02: configured token budget controls truncation & offsets map exact visible source span
+    # Configured token budget controls truncation & offsets map exact visible source span
     from evidencetrust.utils.config import load_config
     cfg = load_config("configs/data.yaml")
     assert cfg["semantic"]["max_tokens"] == 510
@@ -137,7 +137,7 @@ def test_config_token_budget_and_exact_offset_mapping():
 
 
 def test_d2_input_audit_is_strictly_label_free():
-    # Task B06: diagnostic signatures accept ONLY pre-fix code & tokenizer span (no label, code_after, diff_line_info)
+    # Diagnostic signatures accept ONLY pre-fix code & tokenizer span (no label, code_after, diff_line_info)
     import inspect
     sig = inspect.signature(compute_semantic_diagnostics)
     forbidden = {"label", "y", "is_vul", "code_after", "diff_line_info", "patch"}
@@ -145,7 +145,7 @@ def test_d2_input_audit_is_strictly_label_free():
 
 
 def test_legacy_regex_d1_is_genuinely_distinct_from_revised_ast_d1():
-    # Dec 15 review Priority #6: E4 legacy regex D1 must remain distinct from E5 revised AST complete-expression D1
+    # Legacy regex D1 must remain distinct from revised AST complete-expression D1 for fair ablation
     # 1. Partial-call truncation: call name visible, argument `(s)` truncated!
     mid_cut = SQL.index("executeQuery") + len("executeQuery")
     diag = compute_semantic_diagnostics(SQL, n_tokens=40, visible_char_end=mid_cut)

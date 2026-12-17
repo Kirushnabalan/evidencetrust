@@ -108,10 +108,10 @@ def visible_lines(code: str, visible_char_end: int) -> tuple[int, int]:
 
 
 def salient_positions_legacy_regex(code: str) -> list[tuple[int, float]]:
-    """Exact historical pre-Order-1 regex call-site extractor (frozen legacy comparator for E4/M4).
+    """Legacy regex call-site extractor preserved as an ablation comparator against AST-based D1.
 
-    Intentionally retains the original regex `_CALL` behaviour (including start-char position only)
-    so E4 (legacy D1) vs E5 (revised AST D1) is a strictly fair comparison.
+    Intentionally retains regex `_CALL` matching (start-character position only) so ablation
+    experiments can isolate the gain of AST complete-expression visibility over regex heuristics.
     """
     masked = _mask_comments_strings(code)
     out: list[tuple[int, float]] = []

@@ -29,7 +29,7 @@ from evidencetrust.structural.cpg import load_joern_graph
 from evidencetrust.utils.cache import collect_package_versions, hash_source_files, is_cache_valid, sha256_file
 from evidencetrust.utils.config import load_config, set_seed
 
-MANIFEST_VERSION = "v2.0-dec2026"
+MANIFEST_VERSION = "v2.0"
 ROLE_PRIORITY = {"base_train": 0, "select": 1, "fusion_fit": 2, "calibrate_tune": 3, "pilot_assess": 4}
 
 
@@ -52,7 +52,7 @@ def main() -> None:
     ap.add_argument(
         "--refresh-diagnostics-only",
         action="store_true",
-        help="preserve frozen v2.0-dec2026 clean.parquet & splits while refreshing verified D1-D4 pilot exports & V01",
+        help="preserve frozen clean.parquet & splits while refreshing verified D1-D4 exports & audit sample",
     )
     a = ap.parse_args()
 
@@ -64,19 +64,19 @@ def main() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     ev_dir = repo_root / "docs" / "evidence"
     ev_dir.mkdir(parents=True, exist_ok=True)
-    tracker_dir = Path(cfg["drive_root"]) / "artifacts" / "tracker"
-    tracker_dir.mkdir(parents=True, exist_ok=True)
+    experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    experiments_dir.mkdir(parents=True, exist_ok=True)
     splits_dir = Path(P["splits_dir"])
 
     if (splits_dir / "split_manifest.json").exists() and not a.force and not a.refresh_diagnostics_only:
         sys.exit(
             f"Manifest already frozen at {splits_dir / 'split_manifest.json'}. "
-            "Pass --force to cut a new version or --refresh-diagnostics-only to refresh pilot diagnostic exports."
+            "Pass --force to cut a new version or --refresh-diagnostics-only to refresh diagnostic exports."
         )
 
     raw_path = Path(P["raw_json"])
     if a.refresh_diagnostics_only:
-        print("[1-3/9] Preserving frozen v2.0-dec2026 clean.parquet & splits (verifying zero leakage under fixed rules)...", flush=True)
+        print("[1-3/9] Preserving frozen clean.parquet & splits (verifying zero leakage under fixed rules)...", flush=True)
         clean = pd.read_parquet(P["clean"])
         split = clean["split"]
         info = summary(clean, split, sp["group_by"])
@@ -84,13 +84,12 @@ def main() -> None:
         assert_no_linked_family_leakage(clean, split)
     else:
         # Raw dataset checksum & counts
-        print("[1/9] Computing raw dataset SHA-256 and loading megavul.json (D10)...", flush=True)
+        print("[1/9] Computing raw dataset SHA-256 and loading megavul.json...", flush=True)
         raw_sha = sha256_file(raw_path)
         raw_bytes = raw_path.stat().st_size
         raw_df = to_frame(load_records(raw_path))
         raw_stats = summarise(raw_df, cfg["expected"])
         raw_manifest = {
-            "task_id": "D10",
             "file": str(raw_path.name),
             "bytes": int(raw_bytes),
             "sha256": raw_sha,
@@ -102,15 +101,15 @@ def main() -> None:
         old_clean = pd.read_parquet(old_clean_path, columns=["uid", "split", "label"]) if old_clean_path.exists() else None
         old_n = int(len(old_clean)) if old_clean is not None else None
 
-        # Corrected deduplication & lineage table
-        print("[2/9] Running corrected literal-preserving deduplication (D11/D12)...", flush=True)
+        # Literal-preserving deduplication & dataset lineage
+        print("[2/9] Running literal-preserving Java deduplication...", flush=True)
         clean, dedup_rep = deduplicate(raw_df)
         removed_vs_baseline = sorted(set(old_clean["uid"]) - set(clean["uid"])) if old_clean is not None else []
         dedup_payload = {
             "manifest_version": MANIFEST_VERSION,
             "raw": raw_stats,
             "dedup": dedup_rep,
-            "delta_vs_1dec_baseline": {
+            "delta_vs_v1_baseline": {
                 "baseline_n": old_n,
                 "corrected_n": int(len(clean)),
                 "removed_uids_count": len(removed_vs_baseline),
@@ -123,18 +122,18 @@ def main() -> None:
         lineage_rows = [
             {"stage": "raw_megavul_java", "n_records": int(raw_stats["total"]), "n_vul": int(raw_stats["vul"]),
              "n_non_vul": int(raw_stats["non_vul"]), "status": "verified", "notes": f"Official MegaVul-Java JSON (SHA-256: {raw_sha[:16]}...)"},
-            {"stage": "historical_proposal_draft_40696", "n_records": 40696, "n_vul": None, "n_non_vul": None,
-             "status": "unknown_historical_draft_superseded", "notes": "Earlier presentation figure; exact script state not preserved in Git."},
-            {"stage": "baseline_1dec_fa20e3f", "n_records": 40578, "n_vul": 2318, "n_non_vul": 38260,
+            {"stage": "initial_draft_v0", "n_records": 40696, "n_vul": None, "n_non_vul": None,
+             "status": "superseded_unversioned", "notes": "Early pre-conflict-removal count; superseded by reproducible pipeline."},
+            {"stage": "dedup_v1_baseline", "n_records": 40578, "n_vul": 2318, "n_non_vul": 38260,
              "status": "superseded_pre_fix", "notes": "Commit fa20e3f dedup (pre-fix literal whitespace handling)."},
-            {"stage": "corrected_dec2026_v2", "n_records": int(dedup_rep["output"]), "n_vul": int(dedup_rep["output_vul"]),
+            {"stage": "dedup_v2_frozen", "n_records": int(dedup_rep["output"]), "n_vul": int(dedup_rep["output_vul"]),
              "n_non_vul": int(dedup_rep["output_non_vul"]), "status": "active_frozen",
              "notes": "Single-pass Java lexical dedup + linked-family & commit-constrained split."},
         ]
         pd.DataFrame(lineage_rows).to_csv(ev_dir / "data_lineage.csv", index=False)
 
-        # 3. D13-D16 + D07: Frozen CVE-grouped split + overlap audits
-        print("[3/9] Generating frozen CVE-grouped split & overlap reports (D07/D13-D16)...", flush=True)
+        # Frozen CVE-grouped split + overlap audits
+        print("[3/9] Generating frozen CVE-grouped split & overlap reports...", flush=True)
         split = assign_splits(clean, sp["seed"], sp["n_folds"], sp["train_folds"], sp["val_folds"], sp["group_by"])
         clean["split"] = split.values
         info = summary(clean, split, sp["group_by"])
@@ -148,10 +147,10 @@ def main() -> None:
         pairs = ("train_val", "train_test", "val_test")
         pd.DataFrame([{"partition_pair": p, "exact_norm_hash_overlap": int(info["duplicate_hash_overlap"][p])} for p in pairs]).to_csv(ev_dir / "overlap_code.csv", index=False)
         pd.DataFrame([{"partition_pair": p, "group_overlap": int(info["group_overlap"][p]), "cve_overlap": int(info["cve_overlap"][p]), "commit_overlap": int(info["commit_overlap"][p])} for p in pairs]).to_csv(ev_dir / "overlap_groups.csv", index=False)
-        pd.DataFrame([{"partition_pair": p, "repo_overlap": int(info["repo_overlap"][p]), "policy_note": "Primary split is CVE-grouped (not repository-disjoint); disclosed explicitly per D08/D16."} for p in pairs]).to_csv(ev_dir / "overlap_repo.csv", index=False)
+        pd.DataFrame([{"partition_pair": p, "repo_overlap": int(info["repo_overlap"][p]), "policy_note": "Primary split is CVE-grouped and linked-family-controlled (not repository-disjoint)."} for p in pairs]).to_csv(ev_dir / "overlap_repo.csv", index=False)
 
-    # 4. Verify source-hashed cache provenance (Dec 15 Priority #4: NEVER stamp fresh manifest onto stale caches!)
-    print("[4/9] Verifying source-hashed cache manifests for semantic_inputs & structural_inputs (D21)...", flush=True)
+    # 4. Verify source-hashed cache provenance (refuse stale caches)
+    print("[4/9] Verifying source-hashed cache manifests for semantic_inputs & structural_inputs...", flush=True)
     clean_sha = sha256_file(P["clean"])
     env_vers = collect_package_versions()
 
@@ -197,12 +196,12 @@ def main() -> None:
     assert (sem_df["uid"].to_numpy() == clean["uid"].to_numpy()).all(), "semantic_inputs UID alignment error"
     assert (str_df["uid"].to_numpy() == clean["uid"].to_numpy()).all(), "structural_inputs UID alignment error"
 
-    # 5. D17, D17A, D17B: Group-separated dev roles, visible-hash audit & quarantine, pilot cohort
-    print("[5/9] Building/verifying dev_roles.csv, full-feature visible_hash_audit.csv, and pilot_cohort.csv (D17/D17A/D17B)...", flush=True)
+    # 5. Group-separated development roles, visible-hash audit & quarantine, pilot cohort
+    print("[5/9] Building/verifying dev_roles.csv, full-feature visible_hash_audit.csv, and pilot_cohort.csv...", flush=True)
     dev_clean = exclude_locked(clean).copy()
     assert not (dev_clean["split"] == "test").any()
-    dev_roles_path = tracker_dir / "dev_roles.csv"
-    pilot_path = tracker_dir / "pilot_cohort.csv"
+    dev_roles_path = experiments_dir / "dev_roles.csv"
+    pilot_path = experiments_dir / "pilot_cohort.csv"
     all_roles = ("base_train",) + DEV_VAL_ROLES
 
     if a.refresh_diagnostics_only and dev_roles_path.exists():
@@ -220,7 +219,7 @@ def main() -> None:
             ov = set(dev_groups[dev_clean["dev_role"] == r1]) & set(dev_groups[dev_clean["dev_role"] == r2])
             assert not ov, f"CVE overlap between dev roles {r1} and {r2}: {len(ov)}"
 
-    # Compute exact model-visible input hashes on dev rows (D17A - includes node_is_sink & node_rel_line!)
+    # Compute exact model-visible input hashes on dev rows (includes node_is_sink & node_rel_line)
     dev_sem = dev_clean[["uid", "split", "dev_role", "label", "cve_id"]].merge(
         sem_df[["uid", "input_ids", "n_tokens", "truncated"]], on="uid", how="inner", validate="one_to_one"
     )
@@ -256,7 +255,7 @@ def main() -> None:
         | (vis["cross_role_str_dup"] & (vis["role_prio"] > str_keep_prio))
     )
 
-    # Verify zero cross-role visible-hash overlap after quarantine!
+    # Verify zero cross-role visible-hash overlap after quarantine
     kept_vis = vis[~vis["quarantined"]]
     assert int((kept_vis.groupby("vis_sem_hash")["dev_role"].nunique() > 1).sum()) == 0
     assert int((kept_vis.groupby("vis_str_hash")["dev_role"].nunique() > 1).sum()) == 0
@@ -265,11 +264,10 @@ def main() -> None:
         "uid", "split", "dev_role", "label", "cve_id",
         "vis_sem_hash", "vis_str_hash", "cross_role_sem_dup", "cross_role_str_dup", "quarantined",
     ]
-    vis_audit_path = tracker_dir / "visible_hash_audit.csv"
+    vis_audit_path = experiments_dir / "visible_hash_audit.csv"
     vis[vis["cross_role_sem_dup"] | vis["cross_role_str_dup"]][audit_cols].to_csv(vis_audit_path, index=False)
 
     vis_summary = {
-        "task_id": "D17A",
         "total_dev_rows": int(len(vis)),
         "unique_vis_sem_hashes": int(vis["vis_sem_hash"].nunique()),
         "unique_vis_str_hashes": int(vis["vis_str_hash"].nunique()),
@@ -282,11 +280,10 @@ def main() -> None:
     }
     (ev_dir / "visible_hash_audit_summary.json").write_text(json.dumps(vis_summary, indent=2), encoding="utf-8")
 
-    # D17B: Pilot cohort manifest (preserve exact frozen pilot_cohort.csv in refresh-diagnostics-only mode!)
+    # Development cohort manifest (preserve frozen pilot_cohort.csv in refresh-diagnostics-only mode)
     if a.refresh_diagnostics_only and pilot_path.exists():
         pilot_df = pd.read_csv(pilot_path)
         assert not (pilot_df["split"] == "test").any()
-        # Verify zero cross-role visible-hash overlap inside frozen pilot_cohort under full R-GCN features!
         pil_vis = vis[vis["uid"].isin(set(pilot_df["uid"]))]
         assert int((pil_vis.groupby("vis_sem_hash")["dev_role"].nunique() > 1).sum()) == 0
         assert int((pil_vis.groupby("vis_str_hash")["dev_role"].nunique() > 1).sum()) == 0
@@ -312,12 +309,12 @@ def main() -> None:
             "truncated_str_share": round(float(sub_pil["node_truncated"].mean()), 4) if len(sub_pil) else 0.0,
         }
     (ev_dir / "dev_roles_summary.json").write_text(
-        json.dumps({"task_id": "D17/D17B", "test_rows_included": 0, "roles": role_summary}, indent=2),
+        json.dumps({"test_rows_included": 0, "roles": role_summary}, indent=2),
         encoding="utf-8",
     )
 
-    # 6. D18: Freeze manifest hashes
-    print("[6/9] Freezing split_manifest.json SHA-256 hashes (D18)...", flush=True)
+    # 6. Freeze manifest hashes
+    print("[6/9] Freezing split_manifest.json SHA-256 hashes...", flush=True)
     hash_targets = {
         "megavul_raw_json": raw_path,
         "clean_parquet": Path(P["clean"]),
@@ -332,7 +329,6 @@ def main() -> None:
         "pilot_cohort_csv": pilot_path,
     }
     split_manifest = {
-        "task_id": "D18",
         "manifest_version": MANIFEST_VERSION,
         "frozen_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "group_by": sp["group_by"],
@@ -347,15 +343,14 @@ def main() -> None:
     (splits_dir / "split_manifest.json").write_text(json.dumps(split_manifest, indent=2), encoding="utf-8")
     (ev_dir / "split_manifest.json").write_text(json.dumps(split_manifest, indent=2), encoding="utf-8")
 
-    # 7. S04: Checkpoint provenance audit on existing CodeBERT checkpoint
-    print("[7/9] Auditing Week-2 CodeBERT checkpoint provenance against frozen split (S04)...", flush=True)
+    # 7. Checkpoint provenance audit against frozen split
+    print("[7/9] Auditing existing semantic checkpoint provenance against frozen split...", flush=True)
     old_sem_preds_path = Path(P["semantic_preds"])
     new_train_uids = set(clean.loc[clean["split"] == "train", "uid"])
     new_val_uids = set(clean.loc[clean["split"] == "val", "uid"])
     new_test_uids = set(clean.loc[clean["split"] == "test", "uid"])
 
     ckpt_audit: dict = {
-        "task_id": "S04",
         "manifest_version_target": MANIFEST_VERSION,
         "frozen_train_count": len(new_train_uids),
         "frozen_train_ids_sha256": split_manifest["sha256"]["train_ids_csv"],
@@ -372,23 +367,23 @@ def main() -> None:
             "exact_train_id_match": exact_match,
             "old_train_uids_now_in_new_val": leaked_to_new_val,
             "old_train_uids_now_in_new_test": leaked_to_new_test,
-            "prior_selection_protocol_issue": "Historical Week-2 checkpoint selected best epoch on full val (6,113 rows) before isolated dev_role='select' existed.",
+            "prior_selection_protocol_issue": "Prior v1 checkpoint selected best epoch on full val (6,113 rows) before isolated dev_role='select' existed.",
             "decision": "REUSABLE" if exact_match else "REJECTED_RETRAIN_REQUIRED",
             "action_required": (
                 "Proceed with existing checkpoint"
                 if exact_match
-                else "Re-run scripts/train_semantic.py on Colab GPU (Task S05) using frozen v2.0-dec2026 train split and dev_role='select' early stopping."
+                else "Re-run scripts/train_semantic.py using frozen v2.0 train split and dev_role='select' early stopping."
             ),
         })
     else:
-        ckpt_audit.update({"decision": "NO_EXISTING_CHECKPOINT", "action_required": "Run Task S05."})
+        ckpt_audit.update({"decision": "NO_EXISTING_CHECKPOINT", "action_required": "Run scripts/train_semantic.py."})
     (ev_dir / "checkpoint_audit.json").write_text(json.dumps(ckpt_audit, indent=2), encoding="utf-8")
 
-    # 8. T08 & A08/B07/C08/E05: Graph-size distribution + D1-D4 pilot parquet exports
-    print("[8/9] Exporting graph_sizes.csv (T08) and d1-d4_pilot.parquet (A08/B07/C08/E05)...", flush=True)
+    # 8. Graph-size distribution + D1-D4 development diagnostic exports
+    print("[8/9] Exporting graph_sizes.csv and d1-d4_pilot.parquet...", flush=True)
     pilot_uids = pilot_df[["uid", "split", "dev_role", "label"]].copy()
 
-    # T08: Pre-cap graph sizes on dev pilot cohort
+    # Pre-cap graph sizes on development cohort
     gs_df = pilot_uids.merge(str_df[["uid", "n_nodes_ref", "n_edges_ref", "node_truncated"]], on="uid", how="inner")
     gs_rows = []
     for grp_name, sub in [
@@ -415,16 +410,16 @@ def main() -> None:
         })
     pd.DataFrame(gs_rows).to_csv(ev_dir / "graph_sizes.csv", index=False)
 
-    # A08: d1_pilot.parquet (explicitly separating d1_legacy_regex from revised AST D1!)
+    # D1 export (separating d1_legacy_regex from revised AST D1)
     d1_cols = [
         "uid", "n_tokens", "n_visible_tokens", "truncated", "visible_char_end", "visible_lines", "total_lines",
         "d1_raw", "d1_legacy_regex", "d1", "d1_call_complete", "d1_call_state", "n_ast_calls", "n_visible_ast_calls",
         "d1_sink_complete", "d1_sink_state", "n_sensitive_calls", "n_omitted_sinks",
     ]
     d1_pilot = pilot_uids.merge(sem_df[d1_cols], on="uid", how="inner", validate="one_to_one")
-    d1_pilot.to_parquet(tracker_dir / "d1_pilot.parquet", index=False)
+    d1_pilot.to_parquet(experiments_dir / "d1_pilot.parquet", index=False)
 
-    # B07: d2_pilot.parquet (explicitly separating d2_legacy_identifier from revised lexical def-use D2!)
+    # D2 export (separating d2_legacy_identifier from revised lexical def-use D2)
     d2_cols = [
         "uid", "n_tokens", "truncated",
         "d2_legacy_identifier", "d2", "d2_orig_state", "d2_defuse", "d2_defuse_state",
@@ -432,9 +427,9 @@ def main() -> None:
         "d2_sink_defuse", "d2_sink_defuse_state", "n_sink_defuse_pairs",
     ]
     d2_pilot = pilot_uids.merge(sem_df[d2_cols], on="uid", how="inner", validate="one_to_one")
-    d2_pilot.to_parquet(tracker_dir / "d2_pilot.parquet", index=False)
+    d2_pilot.to_parquet(experiments_dir / "d2_pilot.parquet", index=False)
 
-    # C08: d3_pilot.parquet (column-span D3 + mapping mode + shared-line statement count!)
+    # D3 export (column-span D3 + mapping mode + shared-line statement count)
     d3_cols = [
         "uid", "graph_missing", "graph_valid", "graph_state", "n_nodes_ref", "n_nodes_kept", "node_truncated",
         "mapped_exec_lines", "total_exec_lines", "mapped_sink_lines", "total_sink_lines", "n_unmapped_sinks",
@@ -443,9 +438,9 @@ def main() -> None:
         "d3_mapping_mode",
     ]
     d3_pilot = pilot_uids.merge(str_df[d3_cols], on="uid", how="inner", validate="one_to_one")
-    d3_pilot.to_parquet(tracker_dir / "d3_pilot.parquet", index=False)
+    d3_pilot.to_parquet(experiments_dir / "d3_pilot.parquet", index=False)
 
-    # E05: d4_pilot.parquet
+    # D4 export
     d4_cols = [
         "uid", "graph_missing", "graph_valid", "graph_state", "n_edges_ref", "n_edges_kept",
         "n_critical_edges_ref", "n_critical_edges_kept",
@@ -453,7 +448,7 @@ def main() -> None:
         "d4_critical", "d4_critical_state", "d4_ast", "d4_cfg", "d4_cdg", "d4_dfg", "d4_call",
     ]
     d4_pilot = pilot_uids.merge(str_df[d4_cols], on="uid", how="inner", validate="one_to_one")
-    d4_pilot.to_parquet(tracker_dir / "d4_pilot.parquet", index=False)
+    d4_pilot.to_parquet(experiments_dir / "d4_pilot.parquet", index=False)
 
     diag_summary = {
         "pilot_n": int(len(pilot_uids)),
@@ -483,8 +478,8 @@ def main() -> None:
     }
     (ev_dir / "pilot_diagnostics_summary.json").write_text(json.dumps(diag_summary, indent=2), encoding="utf-8")
 
-    # 9. V01 & C03/C04: Stratified 20-function pilot audit set — strictly excludes BOTH `test` AND `pilot_assess`!
-    print("[9/9] Selecting stratified 20-function pilot audit set (V01, excluding pilot_assess & test)...", flush=True)
+    # 9. Stratified 20-function diagnostic audit sample — strictly excludes BOTH `test` AND `pilot_assess`
+    print("[9/9] Selecting stratified 20-function diagnostic audit sample (excluding pilot_assess & test)...", flush=True)
     audit_roles = {"select", "fusion_fit", "calibrate_tune"}
     val_pool = (
         pilot_df[(pilot_df["split"] == "val") & (pilot_df["dev_role"].isin(audit_roles))]
@@ -540,7 +535,7 @@ def main() -> None:
     ]
     audit_20[audit_csv_cols].to_csv(ev_dir / "audit_sample.csv", index=False)
 
-    # C03 / C04: Statement reference + column-span CPG mappings + ambiguity flags on the 20 audit functions
+    # Statement reference + column-span CPG mappings + ambiguity flags on the 20 audit functions
     graph_dir = Path(P["graph_dir"])
     stmt_refs = []
     for row in audit_20.itertuples(index=False):
@@ -583,11 +578,11 @@ def main() -> None:
             "statements": mapped_stmts[:30],  # cap inline dump per function while totals stay exact
         })
     (ev_dir / "statement_reference.json").write_text(
-        json.dumps({"task_ids": ["C03", "C04", "V01"], "n_functions": len(stmt_refs), "functions": stmt_refs}, indent=2),
+        json.dumps({"n_functions": len(stmt_refs), "functions": stmt_refs}, indent=2),
         encoding="utf-8",
     )
 
-    print(f"\nData Gate + Pilot Exports COMPLETE in {time.perf_counter() - t0:.1f}s!", flush=True)
+    print(f"\nDataset Manifest Freeze & Diagnostic Exports COMPLETE in {time.perf_counter() - t0:.1f}s!", flush=True)
     print(json.dumps({
         "manifest_version": MANIFEST_VERSION,
         "clean_rows": int(len(clean)),

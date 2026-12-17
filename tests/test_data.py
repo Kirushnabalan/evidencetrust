@@ -50,7 +50,7 @@ def test_normalise_preserves_whitespace_inside_string_and_char_literals():
     assert normalise(a) != normalise(b)
     assert code_hash(a) != code_hash(b)
 
-    # Java text blocks, escaped strings, char literals, and comment boundaries (D04 / XD03 / XD04)
+    # Java text blocks, escaped strings, char literals, and comment boundaries
     tb1 = 'String f() { return """hello   world"""; }'
     tb2 = 'String f() { return """hello world"""; }'
     assert code_hash(tb1) != code_hash(tb2)
@@ -66,7 +66,7 @@ def test_normalise_preserves_whitespace_inside_string_and_char_literals():
 
 
 def test_normalise_comment_containing_unmatched_quote_preserves_code():
-    # Regression test for Dec 15 review Priority #1: unmatched quote/apostrophe in comment must NOT swallow code
+    # Unmatched quote or apostrophe inside a comment must never swallow subsequent executable code
     adv = 'void f() {\n    // "\n    foo("x");\n}'
     assert normalise(adv) == 'void f() { foo("x"); }'
 
@@ -78,7 +78,7 @@ def test_normalise_comment_containing_unmatched_quote_preserves_code():
 
 
 def test_groups_unify_shared_commit_across_distinct_cves():
-    # Regression test for Dec 15 review Priority #3: distinct CVEs sharing one commit must unify into one group
+    # Distinct CVE identifiers sharing a commit must unify into the same partition group
     d = pd.DataFrame({
         "cve_id": ["CVE-2021-0001", "CVE-2021-0002", "CVE-2021-0003"],
         "commit": ["shared_commit_abc", "shared_commit_abc", "other_commit_xyz"],

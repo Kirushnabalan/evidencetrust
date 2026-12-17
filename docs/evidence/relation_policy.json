@@ -1,6 +1,5 @@
 {
-  "policy_version": "1.0-dec2026",
-  "task_ids": ["T07", "E01", "E06"],
+  "policy_version": "1.0",
   "eligible_relations": [
     {"id": 0, "etype": "AST", "role": "Intra-body syntax hierarchy (both endpoints in function body)", "critical": false},
     {"id": 1, "etype": "CFG", "role": "Intra-procedural control flow", "critical": false},
@@ -12,7 +11,7 @@
     "Self-loops (outNode == inNode) excluded from retention denominators (R-GCN adds learned self-loop transform W_0).",
     "Wrapper/boilerplate edges incident solely to synthetic `public class Main` (lineNumber == 1), META_DATA, FILE, or NAMESPACE_BLOCK nodes excluded.",
     "Non-body AST edges connecting external stub declarations to namespace boilerplate excluded.",
-    "Auxiliary Joern metadata edges (ARGUMENT, RECEIVER, DOMINATE, POST_DOMINATE, CONTAINS, EVAL_TYPE, REF, SOURCE_FILE, PARAMETER_LINK) excluded to focus R-GCN capacity on the 5 canonical CPG views (AST/CFG/CDG/DFG/CALL) declared in the proposal."
+    "Auxiliary Joern metadata edges (ARGUMENT, RECEIVER, DOMINATE, POST_DOMINATE, CONTAINS, EVAL_TYPE, REF, SOURCE_FILE, PARAMETER_LINK) excluded to focus R-GCN capacity on the 5 canonical CPG views (AST/CFG/CDG/DFG/CALL)."
   ],
   "edge_identity_rule": "Directed triple (outNode, inNode, etype) deduplicated per extracted reference graph; retained iff both endpoints survive max_nodes truncation.",
   "zero_denominator_rule": "Relations with ref_count == 0 are marked applicable=False (retention=null) and excluded from the D4 macro-average. If graph_valid=False (missing or empty_body), d4=0.0 and d4_state='invalid_graph'. If graph_valid=True and all 5 eligible relations have ref_count == 0, d4=null and d4_state='not_applicable'.",

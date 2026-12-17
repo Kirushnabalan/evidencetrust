@@ -1,11 +1,11 @@
-"""Train Multi-Relational R-GCN structural detector on frozen base_train split and export tracker evidence (R08-R11).
+"""Train Multi-Relational R-GCN structural detector on the frozen base_train split and export evaluation artifacts.
 
-Protocol (test set stays locked; uses group-separated dev_roles from Data Gate D17/D17B):
+Protocol (test set stays locked; uses group-separated development roles):
   base_train      -> fit MultiRelationalRGCN
   select          -> choose best epoch checkpoint (PR-AUC)
   calibrate_tune  -> choose operating threshold (best F1)
-  pilot_assess    -> clean held-out development pilot metrics (never touched by fitting/tuning)
-  test            -> never loaded for inference before the final freeze
+  pilot_assess    -> held-out development assessment metrics (never touched by fitting/tuning)
+  test            -> never loaded for inference before final evaluation
 """
 from __future__ import annotations
 
@@ -83,15 +83,15 @@ def main() -> None:
     weight_decay = float(sc["weight_decay"])
     patience = int(a.patience or sc["patience"])
 
-    tracker_dir = Path(cfg["drive_root"]) / "artifacts" / "tracker"
-    tracker_dir.mkdir(parents=True, exist_ok=True)
+    experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    experiments_dir.mkdir(parents=True, exist_ok=True)
 
     df = exclude_locked(pd.read_parquet(P["structural_inputs"]))
     meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
     df = df.merge(meta, on="uid", how="left", validate="one_to_one")
 
-    # Strict Data Gate enforcement (Dec 15 Priority #4/#5): refuse to train if frozen manifest or pilot cohort is missing/mismatched
-    pilot_path = tracker_dir / "pilot_cohort.csv"
+    # Strict manifest enforcement: refuse to train if frozen manifest or cohort file is missing/mismatched
+    pilot_path = experiments_dir / "pilot_cohort.csv"
     manifest = verify_frozen_manifest(
         P["splits_dir"],
         required_files={
@@ -164,13 +164,13 @@ def main() -> None:
         emb=embs.astype(np.float16),
     )
 
-    # Exact Supervisor Tracker Artifacts (R08, R09, R10, R11)
-    (tracker_dir / "training_history.json").write_text(
-        json.dumps({"task_id": "R08", "cohort_source": cohort_source, "history": history}, indent=2),
+    # Export structural training history, logits, embeddings, and evaluation report
+    (experiments_dir / "training_history.json").write_text(
+        json.dumps({"branch": "structural", "cohort_source": cohort_source, "history": history}, indent=2),
         encoding="utf-8",
     )
     preds[["uid", "split", "dev_role", "label", "graph_valid", "str_available", "logit_str", "prob_str"]].to_parquet(
-        tracker_dir / "structural_logits.parquet", index=False
+        experiments_dir / "structural_logits.parquet", index=False
     )
     emb_df = pd.DataFrame({
         "uid": preds["uid"].to_numpy(),
@@ -179,7 +179,7 @@ def main() -> None:
         "str_available": preds["str_available"].to_numpy(dtype=bool),
         "emb": [row.astype(np.float32).tolist() if ok else None for row, ok in zip(embs, preds["str_available"])],
     })
-    emb_df.to_parquet(tracker_dir / "structural_embeddings.parquet", index=False)
+    emb_df.to_parquet(experiments_dir / "structural_embeddings.parquet", index=False)
 
     # Metrics on available graphs: threshold chosen on calibrate_tune; reported on pilot_assess & val_non_select
     avail = preds[preds["str_available"]]
@@ -190,7 +190,7 @@ def main() -> None:
     thr = best_f1_threshold(cal["label"].to_numpy(), cal["prob_str"].to_numpy())
 
     report = {
-        "task_id": "R11",
+        "branch": "structural",
         "cohort_source": cohort_source,
         "runtime_seconds": round(time.perf_counter() - t0, 2),
         "config": {
@@ -216,10 +216,10 @@ def main() -> None:
     rep_path = Path(P["structural_report"])
     rep_path.parent.mkdir(parents=True, exist_ok=True)
     rep_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    (tracker_dir / "structural_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (experiments_dir / "structural_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print(json.dumps(report["dev_pilot_assess"], indent=2), flush=True)
-    print("saved ->", preds_path, ",", emb_npz, "and tracker R08-R11 artifacts in", tracker_dir, flush=True)
+    print("saved ->", preds_path, ",", emb_npz, "and structural experiment artifacts in", experiments_dir, flush=True)
 
 
 if __name__ == "__main__":

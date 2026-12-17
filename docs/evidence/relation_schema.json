@@ -1,5 +1,4 @@
 {
-  "task_id": "T07",
   "source_module": "src/evidencetrust/structural/cpg.py",
   "relation_types": [
     {"id": 0, "name": "AST", "reverse_id": 5, "critical": false},

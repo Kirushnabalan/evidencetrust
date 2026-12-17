@@ -1,5 +1,5 @@
 # EvidenceTrust - data, semantic & structural config
-drive_root: D:/FYP/dataset        # local; on Colab pass --drive-root /content/drive/MyDrive/dataset
+drive_root: D:/FYP/dataset        # local dataset root; override via --drive-root or ET_DRIVE_ROOT
 
 paths:
   raw_json: raw/megavul.json
@@ -9,6 +9,7 @@ paths:
   structural_inputs: processed/structural_inputs.parquet
   dedup_report: processed/dedup_report.json
   splits_dir: splits
+  experiments_dir: artifacts/experiments
   audit_dir: artifacts/reports/audit
   semantic_ckpt: artifacts/checkpoints/codebert.pt
   semantic_preds: artifacts/preds/semantic.parquet

@@ -148,8 +148,8 @@ def convert_joern_dict(data: dict, code: str, max_nodes: int = MAX_NODES) -> dic
                 col_val = n.get("columnNumber")
                 node_src_col[nid] = int(col_val) if col_val is not None else None
 
-    # Fix: metadata-only / wrapper-only Joern JSON with 0 function-body nodes is NOT a valid graph!
-    # Also distinguish Task C07: body-like syntax nodes exist but lack lineNumber location metadata -> 'unknown_location'.
+    # Metadata-only / wrapper-only Joern JSON with 0 function-body nodes is NOT a valid graph;
+    # also distinguish body-like syntax nodes lacking lineNumber metadata -> 'unknown_location'.
     if not body_ids:
         _BODY_LIKE_LABELS = {"CALL", "BLOCK", "CONTROL_STRUCTURE", "RETURN", "LOCAL", "IDENTIFIER", "LITERAL"}
         has_unlocated_body = any(

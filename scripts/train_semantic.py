@@ -1,11 +1,11 @@
-"""Train CodeBERT semantic detector on frozen base_train split and export tracker evidence (S05-S09).
+"""Train CodeBERT semantic detector on the frozen base_train split and export evaluation artifacts.
 
-Protocol (test set stays locked; uses group-separated dev_roles from Data Gate D17/D17B):
+Protocol (test set stays locked; uses group-separated development roles):
   base_train      -> fit CodeBERT
   select          -> choose best epoch checkpoint (PR-AUC)
   calibrate_tune  -> choose operating threshold (best F1)
-  pilot_assess    -> clean held-out development pilot metrics (never touched by fitting/tuning)
-  test            -> never loaded for inference before the final freeze
+  pilot_assess    -> held-out development assessment metrics (never touched by fitting/tuning)
+  test            -> never loaded for inference before final evaluation
 """
 from __future__ import annotations
 
@@ -75,15 +75,15 @@ def main() -> None:
     epochs = int(a.epochs or sc["epochs"])
     bs = int(a.batch_size or sc["batch_size"])
 
-    tracker_dir = Path(cfg["drive_root"]) / "artifacts" / "tracker"
-    tracker_dir.mkdir(parents=True, exist_ok=True)
+    experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    experiments_dir.mkdir(parents=True, exist_ok=True)
 
     df = exclude_locked(pd.read_parquet(P["semantic_inputs"]))
     meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
     df = df.merge(meta, on="uid", how="left", validate="one_to_one")
 
-    # Strict Data Gate enforcement (Dec 15 Priority #4/#5): refuse to train if frozen manifest or pilot cohort is missing/mismatched
-    pilot_path = tracker_dir / "pilot_cohort.csv"
+    # Strict manifest enforcement: refuse to train if frozen manifest or cohort file is missing/mismatched
+    pilot_path = experiments_dir / "pilot_cohort.csv"
     manifest = verify_frozen_manifest(
         P["splits_dir"],
         required_files={
@@ -162,13 +162,13 @@ def main() -> None:
         emb=embs.astype(np.float16),
     )
 
-    # Exact Supervisor Tracker Artifacts (S05, S06, S07, S08, S09)
-    (tracker_dir / "train_history.json").write_text(
-        json.dumps({"task_id": "S05", "cohort_source": cohort_source, "history": history}, indent=2),
+    # Export semantic training history, logits, embeddings, report, and truncation subgroups
+    (experiments_dir / "train_history.json").write_text(
+        json.dumps({"branch": "semantic", "cohort_source": cohort_source, "history": history}, indent=2),
         encoding="utf-8",
     )
     preds[["uid", "split", "dev_role", "label", "logit_sem", "prob_sem", "sem_available"]].to_parquet(
-        tracker_dir / "semantic_logits.parquet", index=False
+        experiments_dir / "semantic_logits.parquet", index=False
     )
     emb_df = pd.DataFrame({
         "uid": preds["uid"].to_numpy(),
@@ -177,7 +177,7 @@ def main() -> None:
         "sem_available": True,
         "emb": [row.astype(np.float32).tolist() for row in embs],
     })
-    emb_df.to_parquet(tracker_dir / "semantic_embeddings.parquet", index=False)
+    emb_df.to_parquet(experiments_dir / "semantic_embeddings.parquet", index=False)
 
     # Metrics: threshold chosen strictly on calibrate_tune; reported on pilot_assess & val_non_select
     cal = preds[preds["dev_role"] == "calibrate_tune"]
@@ -187,7 +187,7 @@ def main() -> None:
     thr = best_f1_threshold(cal["label"].to_numpy(), cal["prob_sem"].to_numpy())
 
     report = {
-        "task_id": "S08",
+        "branch": "semantic",
         "cohort_source": cohort_source,
         "runtime_seconds": round(time.perf_counter() - t0, 2),
         "config": {**sc, "epochs": epochs, "batch_size": bs},
@@ -201,14 +201,14 @@ def main() -> None:
     }
     Path(P["semantic_report"]).parent.mkdir(parents=True, exist_ok=True)
     Path(P["semantic_report"]).write_text(json.dumps(report, indent=2), encoding="utf-8")
-    (tracker_dir / "semantic_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (experiments_dir / "semantic_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-    # S09: Subgroup error counts by truncation
+    # Subgroup error breakdown by token truncation
     sub_rows = _subgroup_rows(ass, thr, "pilot_assess") + _subgroup_rows(non_sel, thr, "val_non_select")
-    pd.DataFrame(sub_rows).to_csv(tracker_dir / "semantic_subgroups.csv", index=False)
+    pd.DataFrame(sub_rows).to_csv(experiments_dir / "semantic_subgroups.csv", index=False)
 
     print(json.dumps(report["dev_pilot_assess"], indent=2), flush=True)
-    print("saved ->", sem_preds_path, "and tracker S05-S09 artifacts in", tracker_dir, flush=True)
+    print("saved ->", sem_preds_path, "and semantic experiment artifacts in", experiments_dir, flush=True)
 
 
 if __name__ == "__main__":

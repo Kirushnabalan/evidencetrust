@@ -17,7 +17,7 @@ def _is_valid(series: pd.Series) -> pd.Series:
 
 
 def _union_linked_families(df: pd.DataFrame, base_groups: pd.Series) -> pd.Series:
-    """Merge groups violating declared grouping constraints (Tasks D07 / D09):
+    """Merge groups violating declared grouping constraints:
       1. Records sharing the same non-empty `commit` (even across distinct CVE IDs) are unified.
       2. Records whose vulnerable `code_after` matches another record's `code` (normalised hash)
          are unified so pre-fix/post-fix families can never cross partition boundaries.
@@ -79,7 +79,7 @@ def _union_linked_families(df: pd.DataFrame, base_groups: pd.Series) -> pd.Serie
 
 def make_groups(df: pd.DataFrame, group_by: str = "cve_id", link_vul_fixed: bool = True) -> pd.Series:
     """Build grouping key with clean fallback chain: group_by -> commit -> repo -> uid -> row_index,
-    plus deterministic vulnerable/fixed family linking when `code` and `code_after` are present (D07/D09).
+    plus deterministic vulnerable/fixed family linking when `code` and `code_after` are present.
 
     Missing/None values in an intermediate fallback column are skipped cleanly so distinct
     records never collapse into a shared 'fb_None' bucket.
@@ -186,7 +186,7 @@ DEV_VAL_ROLES = ("select", "fusion_fit", "calibrate_tune", "pilot_assess")
 
 
 def assign_dev_roles(dev_df: pd.DataFrame, seed: int = 42, group_by: str = "cve_id") -> pd.Series:
-    """Assign group-separated development roles (Task D17) on train + val only (test refused).
+    """Assign group-separated development roles on train + val only (test refused).
 
       train -> 'base_train'       (fit base semantic/structural detectors)
       val   -> 4 CVE-disjoint stratified folds:
@@ -215,7 +215,7 @@ def assign_dev_roles(dev_df: pd.DataFrame, seed: int = 42, group_by: str = "cve_
 
 
 def assert_no_linked_family_leakage(df: pd.DataFrame, split: pd.Series) -> dict[str, int]:
-    """Verify linked vulnerable/fixed records sharing a CVE or commit never cross splits (Task D07).
+    """Verify linked vulnerable/fixed records sharing a CVE or commit never cross splits.
 
     In EvidenceTrust, patched post-fix functions (`code_after`) are retained only as metadata
     on the pre-fix row and never injected as separate negative rows; additionally, every

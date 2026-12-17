@@ -1,4 +1,4 @@
-"""Unit tests for Joern CPG conversion and D3 / D4 structural diagnostics (including reviewer regression tests)."""
+"""Unit and regression tests for Joern CPG conversion and D3 / D4 structural diagnostics."""
 from evidencetrust.diagnostics.structural import (
     compute_structural_diagnostics,
     d4_relation_preservation,
@@ -129,7 +129,7 @@ def test_missing_graph_file_returns_zero_d3_and_d4():
 
 
 def test_retained_edge_endpoints_in_bounds_and_node_cap_configurable():
-    # Tasks T06 / T09: no retained edge references a removed node; max_nodes changes cap without code edits
+    # No retained edge references a removed node; max_nodes controls truncation without code edits
     for cap in (3, 5, 128):
         rec = convert_joern_dict(_fake_joern_json(), JAVA_CODE, max_nodes=cap)
         n_kept = len(rec["node_type_ids"])
@@ -139,7 +139,7 @@ def test_retained_edge_endpoints_in_bounds_and_node_cap_configurable():
 
 
 def test_unknown_location_metadata_is_not_scored_as_complete():
-    # Task C07: body-like nodes lacking lineNumber metadata expose 'unknown_location', never 1.0 coverage
+    # Body-like nodes lacking lineNumber metadata expose 'unknown_location', never 1.0 coverage
     no_loc = {
         "nodes": [
             {"id": 0, "_label": "META_DATA"},
@@ -157,7 +157,7 @@ def test_unknown_location_metadata_is_not_scored_as_complete():
 
 
 def test_d4_zero_applicable_relations_state_and_edge_direction_identity():
-    # Tasks E02 / E03: zero applicable relations -> explicit not_applicable; directed (u,v,rel) identity respected
+    # Zero applicable relations -> explicit not_applicable; directed (u,v,rel) identity respected
     d4_zero = d4_relation_preservation(
         ref_counts={"AST": 0, "CFG": 0, "CDG": 0, "REACHING_DEF": 0, "CALL": 0},
         kept_counts={"AST": 0, "CFG": 0, "CDG": 0, "REACHING_DEF": 0, "CALL": 0},
@@ -182,7 +182,7 @@ def test_d4_zero_applicable_relations_state_and_edge_direction_identity():
 
 
 def test_d3_column_span_distinguishes_multiple_statements_on_one_line():
-    # Dec 15 review Section 8.3: 3 statements on 1 line with only 1 Joern node mapped -> must score 1/3, NOT 1.0!
+    # Three statements on one line with only one mapped Joern node must score 1/3, not 1.0
     one_line_code = "void f() {\n  int a = 10; process(a); return a;\n}"
     # Line 2 (Joern lineNumber 3): `int a = 10;` starts at col 3; `process(a);` at col 15; `return a;` at col 27
     g_one_stmt_only = {

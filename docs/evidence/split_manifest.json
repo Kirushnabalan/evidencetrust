@@ -1,7 +1,6 @@
 {
-  "task_id": "D18",
-  "manifest_version": "v2.0-dec2026",
-  "frozen_at_utc": "2026-12-15T11:07:59Z",
+  "manifest_version": "v2.0",
+  "frozen_at_utc": "2026-12-17T15:39:05Z",
   "group_by": "cve_id",
   "seed": 42,
   "n_total": 40570,
