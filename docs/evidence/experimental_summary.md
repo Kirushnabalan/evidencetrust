@@ -28,6 +28,10 @@ Both detectors were trained strictly on `base_train`, early-stopped on `select`,
   - Non-truncated (`1,363`): `Brier = 0.1585` vs. Truncated (`160`): **`Brier = 0.3989`** (`2.52×` worse under graph bounding).
   - *Calibration finding:* R-GCN achieves strong discrimination (`ROC-AUC = 0.7773` on `pilot_assess`, `0.8393` on `select`), while `pos_weight = 15` shifts raw probabilities upward (`Brier = 0.1838`), motivating temperature calibration prior to fusion and selective review.
 - **Canonical-UID Branch Alignment:** `artifacts/experiments/paired_predictions.parquet` aligns **`34,406 / 34,406`** development UIDs (`both_available = 34,406`, `uid.is_unique = True`, `0` test rows) with strict `uid`/`split`/`label`/`dev_role` verification.
+- **Post-Hoc Probability Calibration (`scripts/calibrate_branches.py`, `docs/evidence/calibration_report.csv`):** Comparing 1-parameter temperature scaling ($\sigma(z/T)$) vs. strictly monotonic Platt scaling ($\sigma(a z + b), a > 0$) via 5-fold CVE-grouped CV inside `calibrate_tune` (`0` `pilot_assess` or `test` rows used) selects Platt scaling for both branches, recovering the exact `pos_weight = 15` prior offset (R-GCN learned bias `-2.7136` vs. $-\ln 15 = -2.7081$) while preserving `ROC-AUC` and `PR-AUC` identically:
+  - **CodeBERT (`pilot_assess`):** `Brier` `0.07352` → **`0.04730`** (`−35.7%`), `Log-Loss` `0.26141` → **`0.17816`**, `ECE` `0.11611` → **`0.01200`** (`−89.7%`).
+  - **R-GCN (`pilot_assess`):** `Brier` `0.18376` → **`0.04988`** (`−72.9%`), `Log-Loss` `0.54204` → **`0.19167`**, `ECE` `0.31489` → **`0.01490`** (`−95.3%`).
+  - **Truncation Residual Miscalibration:** After global Platt calibration, truncated inputs still suffer `4.75×` worse ECE on CodeBERT (`0.04591` vs. `0.00966`) and `10.7×` worse ECE on R-GCN (`0.07908` vs. `0.00737`), systematically under-estimating vulnerability probability under truncation (`0.1004` predicted vs. `0.1563` actual on truncated R-GCN).
 
 ---
 
@@ -51,4 +55,6 @@ Both detectors were trained strictly on `base_train`, early-stopped on `select`,
 | `semantic_config.json`, `graph_schema.json`, `relation_schema.json`, `relation_policy.json`, `wrapper_audit.csv`, `graph_sizes.csv` | Branch tokenization/CPG schemas, wrapper-offset checks, and pre-cap graph-size statistics |
 | `diagnostic_schema.json`, `pilot_diagnostics_summary.json`, `statement_reference.json` | Formal D1–D4 schema, development summary, and AST statement-mapping references |
 | `audit_sample.csv`, `reference_d1..d4.csv`, `audit_metrics.csv`, `diagnostic_defects.csv`, `natural_diagnostics.csv` | Independent 20-function diagnostic audit tables, MAE metrics, defect log, and dev quantiles |
-| `pytest_report.txt` | Full automated unit, regression, protocol, and audit test suite verification log |
+| `semantic_calibrator.json`, `structural_calibrator.json`, `thresholds.json`, `calibration_report.csv` | Fitted Temperature/Platt branch calibrators, frozen `calibrate_tune` thresholds, and before/after calibration metrics |
+| `provenance_ledger.json`, `diagnostic_audit_manifest.json`, `statistical_evaluation_plan.md`, `research_integrity_audit.md` | Verified end-to-end Git/SHA-256 lineage ledger, multi-seed statistical protocol, and academic rigor audit |
+| `pytest_report.txt` | Full automated unit, regression, protocol, calibration, provenance, and audit test suite verification log |

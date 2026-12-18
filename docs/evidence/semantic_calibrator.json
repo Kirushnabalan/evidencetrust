@@ -1,0 +1,146 @@
+{
+  "branch": "semantic",
+  "manifest_version": "v2.0",
+  "fit_role": "calibrate_tune",
+  "test_rows_used": 0,
+  "pilot_assess_rows_used": 0,
+  "n_fit": 1508,
+  "n_vul_fit": 88,
+  "n_groups_fit": 23,
+  "cv_folds": 5,
+  "cv_oof_selection": {
+    "raw": {
+      "oof_log_loss": 0.281088,
+      "oof_brier": 0.08057,
+      "oof_ece": 0.12186,
+      "oof_ece_adaptive": 0.12186
+    },
+    "temperature": {
+      "oof_log_loss": 0.27705,
+      "oof_brier": 0.079999,
+      "oof_ece": 0.095745,
+      "oof_ece_adaptive": 0.096861
+    },
+    "platt": {
+      "oof_log_loss": 0.190293,
+      "oof_brier": 0.049784,
+      "oof_ece": 0.017252,
+      "oof_ece_adaptive": 0.01865
+    }
+  },
+  "selected_method": "platt",
+  "temperature": {
+    "method": "temperature",
+    "temperature": 0.783088,
+    "fit_nll": 0.271739,
+    "n_fit": 1508
+  },
+  "platt": {
+    "method": "platt",
+    "scale": 0.718299,
+    "effective_temperature": 1.392179,
+    "bias": -1.860726,
+    "fit_nll": 0.1869,
+    "n_fit": 1508
+  },
+  "monotonic_rank_preserved_on_pilot_assess": {
+    "raw_roc_auc": 0.8207,
+    "temperature_roc_auc": 0.8207,
+    "platt_roc_auc": 0.8207,
+    "raw_pr_auc": 0.2573,
+    "temperature_pr_auc": 0.2573,
+    "platt_pr_auc": 0.2573
+  },
+  "provenance": {
+    "schema_version": "1.0",
+    "recorded_at_utc": "2026-12-18T19:27:23Z",
+    "script": "scripts/calibrate_branches.py",
+    "git": {
+      "git_available": true,
+      "commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "commit_short": "44065b2",
+      "branch": "main",
+      "working_tree_dirty": true,
+      "dirty_files_count": 23,
+      "dirty_files_sample": [
+        "M README.md",
+        " M docs/evidence/experimental_summary.md",
+        " M docs/evidence/pytest_report.txt",
+        " M notebooks/02_rgcn_structural.ipynb",
+        " M scripts/analyse_semantic.py",
+        " M scripts/analyse_structural.py",
+        " M scripts/audit_diagnostics.py",
+        " M scripts/join_branch_outputs.py",
+        " M scripts/train_semantic.py",
+        " M scripts/train_structural.py",
+        " M tests/test_structural_model.py",
+        "?? docs/evidence/calibration_report.csv",
+        "?? docs/evidence/research_integrity_audit.md",
+        "?? docs/evidence/semantic_calibrator.json",
+        "?? docs/evidence/statistical_evaluation_plan.md"
+      ]
+    },
+    "manifest_version": "v2.0",
+    "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+    "seed": 42,
+    "python_version": "3.11.9",
+    "packages": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-java": "0.23.5",
+      "transformers": "5.22.2",
+      "pandas": "3.1.1"
+    },
+    "inputs": {
+      "pilot_cohort_csv": {
+        "name": "pilot_cohort.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 5403938,
+        "sha256": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6",
+        "status": "verified_on_disk"
+      },
+      "paired_predictions_parquet": {
+        "name": "paired_predictions.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 2881999,
+        "sha256": "6998fa6e2097291452a9366e1261966f6bd98ff5a8eae5cf1bc47d2fb72e4451",
+        "status": "verified_on_disk"
+      },
+      "semantic_checkpoint": {
+        "name": "codebert.pt",
+        "role": "input",
+        "exists": false,
+        "bytes": null,
+        "sha256": null,
+        "status": "stored_externally_on_drive_not_present_locally"
+      },
+      "structural_checkpoint": {
+        "name": "rgcn.pt",
+        "role": "input",
+        "exists": false,
+        "bytes": null,
+        "sha256": null,
+        "status": "stored_externally_on_drive_not_present_locally"
+      }
+    },
+    "outputs": {
+      "calibrated_branches_parquet": {
+        "name": "calibrated_branches.parquet",
+        "role": "output",
+        "exists": true,
+        "bytes": 2720489,
+        "sha256": "f07a89fbede112ab029c8c640592232aaf25aaf324af117e5c85611b9806ba38",
+        "status": "verified_on_disk"
+      },
+      "calibration_report_csv": {
+        "name": "calibration_report.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 5719,
+        "sha256": "8c770250e83ca3fbc4d2985c5522ac15362ff5090e703b61baa79ed77efbff7f",
+        "status": "verified_on_disk"
+      }
+    }
+  }
+}

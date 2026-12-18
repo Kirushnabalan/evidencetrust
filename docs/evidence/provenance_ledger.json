@@ -1,0 +1,345 @@
+{
+  "schema_version": "1.0",
+  "audited_at_utc": "2026-12-18T19:27:38Z",
+  "manifest_version": "v2.0",
+  "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+  "audit_git_state": {
+    "git_available": true,
+    "commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+    "commit_short": "44065b2",
+    "branch": "main",
+    "working_tree_dirty": true,
+    "dirty_files_count": 24,
+    "dirty_files_sample": [
+      "M README.md",
+      " M docs/evidence/experimental_summary.md",
+      " M docs/evidence/pytest_report.txt",
+      " M notebooks/02_rgcn_structural.ipynb",
+      " M scripts/analyse_semantic.py",
+      " M scripts/analyse_structural.py",
+      " M scripts/audit_diagnostics.py",
+      " M scripts/join_branch_outputs.py",
+      " M scripts/train_semantic.py",
+      " M scripts/train_structural.py",
+      " M tests/test_structural_model.py",
+      "?? docs/evidence/calibration_report.csv",
+      "?? docs/evidence/diagnostic_audit_manifest.json",
+      "?? docs/evidence/research_integrity_audit.md",
+      "?? docs/evidence/semantic_calibrator.json"
+    ]
+  },
+  "overall_status": "PASSED",
+  "n_errors": 0,
+  "errors": [],
+  "frozen_manifest_checks": {
+    "megavul_raw_json": {
+      "name": "megavul.json",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 215554178,
+      "sha256": "32bfb057d60c25146718e90e083c210cc826e0ee9fc43b1fdd9a1d5957d62a52",
+      "status": "verified_on_disk",
+      "expected_sha256": "32bfb057d60c25146718e90e083c210cc826e0ee9fc43b1fdd9a1d5957d62a52",
+      "manifest_match": true
+    },
+    "clean_parquet": {
+      "name": "clean.parquet",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 13005553,
+      "sha256": "9862e89df340f50b6bd747beab915bc83141523b0f1a8dc284383eceee4a4fcc",
+      "status": "verified_on_disk",
+      "expected_sha256": "9862e89df340f50b6bd747beab915bc83141523b0f1a8dc284383eceee4a4fcc",
+      "manifest_match": true
+    },
+    "train_ids_csv": {
+      "name": "train_ids.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 567271,
+      "sha256": "89c5cd340403fa8c179a2418628ef9054b2acff4dad82879c6ef3457b5bf0e3d",
+      "status": "verified_on_disk",
+      "expected_sha256": "89c5cd340403fa8c179a2418628ef9054b2acff4dad82879c6ef3457b5bf0e3d",
+      "manifest_match": true
+    },
+    "val_ids_csv": {
+      "name": "val_ids.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 121651,
+      "sha256": "b396a54235d4f6c4eb992b6e7dfba50ea42c7fcd2745fdd75c48e04147bbc38d",
+      "status": "verified_on_disk",
+      "expected_sha256": "b396a54235d4f6c4eb992b6e7dfba50ea42c7fcd2745fdd75c48e04147bbc38d",
+      "manifest_match": true
+    },
+    "test_ids_csv": {
+      "name": "test_ids.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 122511,
+      "sha256": "8f099d634bccc33120155e5aedb7e729c5ce09dea3c7d161e805d3b509ac7a05",
+      "status": "verified_on_disk",
+      "expected_sha256": "8f099d634bccc33120155e5aedb7e729c5ce09dea3c7d161e805d3b509ac7a05",
+      "manifest_match": true
+    },
+    "split_summary_json": {
+      "name": "split_summary.json",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 1150,
+      "sha256": "cf121d49db1f3132c6a466bbaa287d0c321431e2ec75ba8e33986eb93078a4e4",
+      "status": "verified_on_disk",
+      "expected_sha256": "cf121d49db1f3132c6a466bbaa287d0c321431e2ec75ba8e33986eb93078a4e4",
+      "manifest_match": true
+    },
+    "semantic_inputs_parquet": {
+      "name": "semantic_inputs.parquet",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 8269643,
+      "sha256": "36ff7e278745130e578ee4d78b55b33adbb2e5e8c0d0e90fc353ca6bdde05a95",
+      "status": "verified_on_disk",
+      "expected_sha256": "36ff7e278745130e578ee4d78b55b33adbb2e5e8c0d0e90fc353ca6bdde05a95",
+      "manifest_match": true
+    },
+    "structural_inputs_parquet": {
+      "name": "structural_inputs.parquet",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 18818684,
+      "sha256": "ccbb4d3339230938d10fcf5306702162a65b0861eeef50bf3b6f542aab8ae072",
+      "status": "verified_on_disk",
+      "expected_sha256": "ccbb4d3339230938d10fcf5306702162a65b0861eeef50bf3b6f542aab8ae072",
+      "manifest_match": true
+    },
+    "dev_roles_csv": {
+      "name": "dev_roles.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 3681417,
+      "sha256": "72b0858b8dfe86b2243cde007456d3b9706cc53081c3860144cf03c082051c17",
+      "status": "verified_on_disk",
+      "expected_sha256": "72b0858b8dfe86b2243cde007456d3b9706cc53081c3860144cf03c082051c17",
+      "manifest_match": true
+    },
+    "visible_hash_audit_csv": {
+      "name": "visible_hash_audit.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 8330,
+      "sha256": "21c645e38ca2c726ffbe7e425660ce330f526159dd9cd7ebe7b8281b03dce00c",
+      "status": "verified_on_disk",
+      "expected_sha256": "21c645e38ca2c726ffbe7e425660ce330f526159dd9cd7ebe7b8281b03dce00c",
+      "manifest_match": true
+    },
+    "pilot_cohort_csv": {
+      "name": "pilot_cohort.csv",
+      "role": "frozen_manifest_target",
+      "exists": true,
+      "bytes": 5403938,
+      "sha256": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6",
+      "status": "verified_on_disk",
+      "expected_sha256": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6",
+      "manifest_match": true
+    }
+  },
+  "checkpoints": {
+    "semantic_checkpoint": {
+      "name": "codebert.pt",
+      "role": "checkpoint",
+      "exists": false,
+      "bytes": null,
+      "sha256": null,
+      "status": "stored_externally_on_drive_not_present_locally"
+    },
+    "structural_checkpoint": {
+      "name": "rgcn.pt",
+      "role": "checkpoint",
+      "exists": false,
+      "bytes": null,
+      "sha256": null,
+      "status": "stored_externally_on_drive_not_present_locally"
+    }
+  },
+  "historical_branch_artifacts": {
+    "semantic_logits_parquet": {
+      "name": "semantic_logits.parquet",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 1062158,
+      "sha256": "4bf2d5bfbbdf068390979544e29379af37a0eb4d5d3e4cbd2b4a2bfd2b171482",
+      "status": "verified_on_disk"
+    },
+    "structural_logits_parquet": {
+      "name": "structural_logits.parquet",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 1061374,
+      "sha256": "4aca33869a302b45a26189a24343dc37da81a27c8e53f70e85b6ff8df98fa4a7",
+      "status": "verified_on_disk"
+    },
+    "semantic_report_json": {
+      "name": "semantic_report.json",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 8048,
+      "sha256": "3f5181d9f0cd7cd123440cd2e0650e764cf05a50641d0f484f8dbbdab62cb25f",
+      "status": "verified_on_disk",
+      "has_embedded_provenance": false,
+      "recorded_git_commit_sha": null,
+      "provenance_status": "unrecorded_historical_gpu_run"
+    },
+    "structural_report_json": {
+      "name": "structural_report.json",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 11675,
+      "sha256": "4b3e6c5ca118e59b9e5d444150ca82e43d34c222a642a9770a8ef447a91012eb",
+      "status": "verified_on_disk",
+      "has_embedded_provenance": false,
+      "recorded_git_commit_sha": null,
+      "provenance_status": "unrecorded_historical_gpu_run"
+    },
+    "semantic_train_history_json": {
+      "name": "train_history.json",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 3545,
+      "sha256": "225eee9c5e539447ec6d7230ad3c516f96e43c63268f0ddeabc6ace67e375e83",
+      "status": "verified_on_disk",
+      "has_embedded_provenance": false,
+      "recorded_git_commit_sha": null,
+      "provenance_status": "unrecorded_historical_gpu_run"
+    },
+    "structural_train_history_json": {
+      "name": "training_history.json",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 7144,
+      "sha256": "3b464c08d736434344e1d53159198b1d07d1e9eae3e3e5c9e480ecf4417899dd",
+      "status": "verified_on_disk",
+      "has_embedded_provenance": false,
+      "recorded_git_commit_sha": null,
+      "provenance_status": "unrecorded_historical_gpu_run"
+    },
+    "semantic_subgroups_csv": {
+      "name": "semantic_subgroups.csv",
+      "role": "branch_output",
+      "exists": true,
+      "bytes": 819,
+      "sha256": "7337927054e8afb8cce971ce1c7979760f9ee80013d0157ec4a8c7cb743e0742",
+      "status": "verified_on_disk"
+    }
+  },
+  "derived_tables": {
+    "d1_pilot_parquet": {
+      "name": "d1_pilot.parquet",
+      "role": "diagnostic_table",
+      "exists": true,
+      "bytes": 1056882,
+      "sha256": "752ef9f63c27be9c1e6058d18f1900d9f3ba39c297d7a90998ea98538bf1f317",
+      "status": "verified_on_disk"
+    },
+    "d2_pilot_parquet": {
+      "name": "d2_pilot.parquet",
+      "role": "diagnostic_table",
+      "exists": true,
+      "bytes": 884108,
+      "sha256": "cb2184ce2fd347723434e3c189d5fc06303c352943e7147b8f206a5f229c4258",
+      "status": "verified_on_disk"
+    },
+    "d3_pilot_parquet": {
+      "name": "d3_pilot.parquet",
+      "role": "diagnostic_table",
+      "exists": true,
+      "bytes": 1032464,
+      "sha256": "7eb1940809bba4588fecb1d0de0ea406417d702c28d9a7ca6a933b714466424c",
+      "status": "verified_on_disk"
+    },
+    "d4_pilot_parquet": {
+      "name": "d4_pilot.parquet",
+      "role": "diagnostic_table",
+      "exists": true,
+      "bytes": 1093288,
+      "sha256": "e67703f314306fab127a79ecb1b835addcce385f00b3607da599a6d796573c02",
+      "status": "verified_on_disk"
+    },
+    "paired_predictions_parquet": {
+      "name": "paired_predictions.parquet",
+      "role": "aligned_predictions",
+      "exists": true,
+      "bytes": 2881999,
+      "sha256": "6998fa6e2097291452a9366e1261966f6bd98ff5a8eae5cf1bc47d2fb72e4451",
+      "status": "verified_on_disk"
+    },
+    "calibrated_branches_parquet": {
+      "name": "calibrated_branches.parquet",
+      "role": "calibrated_predictions",
+      "exists": true,
+      "bytes": 2720489,
+      "sha256": "f07a89fbede112ab029c8c640592232aaf25aaf324af117e5c85611b9806ba38",
+      "status": "verified_on_disk"
+    }
+  },
+  "downstream_provenance_reports": {
+    "paired_predictions_summary": {
+      "file": "paired_predictions_summary.json",
+      "exists": true,
+      "sha256": "1d12a1878661a424ed348b00dee7ce9aeeb756b994a49c3eceaf07f7b88b5a9f",
+      "verified": true,
+      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "working_tree_dirty": true,
+      "n_inputs_verified": 7,
+      "n_outputs_verified": 1,
+      "errors": []
+    },
+    "semantic_calibrator": {
+      "file": "semantic_calibrator.json",
+      "exists": true,
+      "sha256": "ad1665115a1ddae6940bf0948d632167ba314b0410374c4f33daeaaf1f4e45d3",
+      "verified": true,
+      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "working_tree_dirty": true,
+      "n_inputs_verified": 2,
+      "n_outputs_verified": 2,
+      "errors": []
+    },
+    "structural_calibrator": {
+      "file": "structural_calibrator.json",
+      "exists": true,
+      "sha256": "d1b3545bf4b8e414f97066828213f110b0a2bd6a5d86525e37ea4e0d96d6ad05",
+      "verified": true,
+      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "working_tree_dirty": true,
+      "n_inputs_verified": 2,
+      "n_outputs_verified": 2,
+      "errors": []
+    },
+    "thresholds": {
+      "file": "thresholds.json",
+      "exists": true,
+      "sha256": "8cc2b99841192269581acb1c2fa6ce80fa68574a95e37401a290afd45cfe6375",
+      "verified": true,
+      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "working_tree_dirty": true,
+      "n_inputs_verified": 2,
+      "n_outputs_verified": 2,
+      "errors": []
+    },
+    "diagnostic_audit_manifest": {
+      "file": "diagnostic_audit_manifest.json",
+      "exists": true,
+      "sha256": "b89b40f71fb978596aee793e60361664a061377b19c8682cdf89e270f152e95c",
+      "verified": true,
+      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "working_tree_dirty": true,
+      "n_inputs_verified": 6,
+      "n_outputs_verified": 7,
+      "errors": []
+    }
+  },
+  "known_unrecorded_historical_gaps": [
+    "Initial single-seed (seed=42) CodeBERT and R-GCN GPU runs preceded embedded Git-SHA provenance recording; their historical reports remain preserved unmodified with recorded_git_commit_sha=null.",
+    "Trained .pt checkpoint weights (codebert.pt, rgcn.pt) reside on external Google Drive storage rather than local disk; their local SHA-256 digests are honestly recorded as null until verified in the GPU runtime."
+  ]
+}

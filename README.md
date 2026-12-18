@@ -70,6 +70,10 @@ We evaluate on the Java subset of **MegaVul** (Ni et al., 2024): **41,949 raw fu
 
 - **R-GCN Architecture (`src/evidencetrust/structural/model.py`):** 3-layer bidirectional 5-relation (`AST`, `CFG`, `CDG`, `REACHING_DEF`, `CALL` → 10 directed relations + self-loop) Schlichtkrull R-GCN with LayerNorm, residual connections, and mean + attention graph pooling implemented directly in PyTorch.
 - **Aligned Branch Outputs:** `paired_predictions.parquet` aligns `34,406 / 34,406` development UIDs (`both_available = 34,406`, `0` test rows) with strict `uid`/`split`/`label`/`dev_role` verification.
+- **Post-Hoc Probability Calibration ([`calibration_report.csv`](docs/evidence/calibration_report.csv)):** Fit strictly on `calibrate_tune` (`5`-fold CVE-grouped CV), strictly monotonic Platt scaling (`a > 0`) outperforms 1-parameter temperature scaling by correcting the `pos_weight = 15` class-prior shift (learned R-GCN bias `-2.7136` $\approx -\ln 15 = -2.7081$) while keeping `ROC-AUC` and `PR-AUC` identical:
+  - **CodeBERT (`pilot_assess`):** `Brier` `0.0735` $\rightarrow$ **`0.0473`** (`−35.7%`), `Log-Loss` `0.2614` $\rightarrow$ **`0.1782`**, `ECE` `0.1161` $\rightarrow$ **`0.0120`** (`−89.7%`).
+  - **R-GCN (`pilot_assess`):** `Brier` `0.1838` $\rightarrow$ **`0.0499`** (`−72.9%`), `Log-Loss` `0.5420` $\rightarrow$ **`0.1917`**, `ECE` `0.3149` $\rightarrow$ **`0.0149`** (`−95.3%`).
+  - **Residual Truncation Calibration Gap:** Even after global Platt calibration, truncated functions exhibit **`4.75×` higher ECE** on CodeBERT (`0.0459` vs. `0.0097`) and **`10.7×` higher ECE** on R-GCN (`0.0791` vs. `0.0074`), systematically under-predicting vulnerability probability when evidence is truncated.
 - **Independent Diagnostic Reference Audit ([`audit_metrics.csv`](docs/evidence/audit_metrics.csv)):** Across a stratified 20-function validation sample (`0` `pilot_assess`, `0` `test`), a standalone verifier with zero imports from `evidencetrust.diagnostics` achieved **0 state mismatches** across all 12 metrics (`MAE = 0.0000` on `d1_raw`, `d1_call_complete`, `d1_sink_complete`, `d3_extract`, `d4`, and all 5 `D4` edge families; `d2_defuse MAE = 0.0035`; `d3_convert MAE = 0.0006`). Construct limitations are logged in [`diagnostic_defects.csv`](docs/evidence/diagnostic_defects.csv).
 
 ---
@@ -94,14 +98,17 @@ evidencetrust/
 │   ├── train_semantic.py             # CodeBERT trainer with frozen-manifest verification & artifact export
 │   ├── train_structural.py           # Multi-Relational R-GCN trainer with frozen-manifest verification
 │   ├── join_branch_outputs.py        # Strict canonical-UID & metadata-validated semantic-structural join
+│   ├── calibrate_branches.py         # Post-hoc Temperature & Platt calibration + frozen operating thresholds
+│   ├── audit_provenance.py           # End-to-end SHA-256 artifact lineage & Git provenance verifier
 │   ├── analyse_semantic.py           # CVE-grouped semantic error & diagnostic reliability analysis
 │   └── analyse_structural.py         # CVE-grouped structural analysis & cross-branch complementarity
 ├── src/evidencetrust/
 │   ├── data/                         # load_megavul.py, dedup.py (single-pass Java lexer), split.py, audit.py
 │   ├── diagnostics/                  # java_ast.py (Tree-sitter), semantic.py (D1/D2), structural.py (D3/D4)
+│   ├── fusion/                       # calibration.py (Temperature & monotonic Platt scalers, ECE/Brier/NLL)
 │   ├── semantic/                     # tokenize.py, model.py (CodeBERT + evaluation metrics)
 │   ├── structural/                   # cpg.py (Joern 5-relation converter), model.py (bidirectional R-GCN)
-│   └── utils/                        # config.py, cache.py (source-hashed cache & frozen manifest verification)
+│   └── utils/                        # config.py, cache.py, provenance.py (Git + SHA-256 artifact lineage)
 └── tests/                            # Automated unit, regression, protocol & diagnostic-audit test suite
 ```
 

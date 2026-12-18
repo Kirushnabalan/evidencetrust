@@ -267,6 +267,8 @@ def test_pipeline_scripts_and_training_notebook_are_valid():
     for rel in (
         "scripts/freeze_dataset_manifest.py",
         "scripts/audit_diagnostics.py",
+        "scripts/audit_provenance.py",
+        "scripts/calibrate_branches.py",
         "scripts/train_semantic.py",
         "scripts/train_structural.py",
         "scripts/join_branch_outputs.py",

@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from evidencetrust.utils.config import load_config
+from evidencetrust.utils.provenance import build_provenance_record
 
 
 def _validate_branch_alignment(
@@ -135,20 +136,56 @@ def main() -> None:
     a = ap.parse_args()
 
     cfg = load_config(a.config, a.drive_root)
-    experiments_dir = Path(cfg["abs"].get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    P = cfg["abs"]
+    repo_root = Path(__file__).resolve().parents[1]
+    experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    splits_dir = Path(P["splits_dir"])
 
-    pilot_df = pd.read_csv(experiments_dir / "pilot_cohort.csv")
-    sem_logits = pd.read_parquet(experiments_dir / "semantic_logits.parquet")
-    str_logits = pd.read_parquet(experiments_dir / "structural_logits.parquet")
+    pilot_path = experiments_dir / "pilot_cohort.csv"
+    sem_logits_path = experiments_dir / "semantic_logits.parquet"
+    str_logits_path = experiments_dir / "structural_logits.parquet"
+    d1_path = experiments_dir / "d1_pilot.parquet"
+    d2_path = experiments_dir / "d2_pilot.parquet"
+    d3_path = experiments_dir / "d3_pilot.parquet"
+    d4_path = experiments_dir / "d4_pilot.parquet"
 
-    d1 = pd.read_parquet(experiments_dir / "d1_pilot.parquet") if (experiments_dir / "d1_pilot.parquet").exists() else None
-    d2 = pd.read_parquet(experiments_dir / "d2_pilot.parquet") if (experiments_dir / "d2_pilot.parquet").exists() else None
-    d3 = pd.read_parquet(experiments_dir / "d3_pilot.parquet") if (experiments_dir / "d3_pilot.parquet").exists() else None
-    d4 = pd.read_parquet(experiments_dir / "d4_pilot.parquet") if (experiments_dir / "d4_pilot.parquet").exists() else None
+    pilot_df = pd.read_csv(pilot_path)
+    sem_logits = pd.read_parquet(sem_logits_path)
+    str_logits = pd.read_parquet(str_logits_path)
+
+    d1 = pd.read_parquet(d1_path) if d1_path.exists() else None
+    d2 = pd.read_parquet(d2_path) if d2_path.exists() else None
+    d3 = pd.read_parquet(d3_path) if d3_path.exists() else None
+    d4 = pd.read_parquet(d4_path) if d4_path.exists() else None
 
     paired, summary = join_branches(pilot_df, sem_logits, str_logits, d1, d2, d3, d4)
     out_path = experiments_dir / "paired_predictions.parquet"
     paired.to_parquet(out_path, index=False)
+
+    manifest_path = splits_dir / "split_manifest.json"
+    manifest_ver = json.loads(manifest_path.read_text(encoding="utf-8")).get("manifest_version") if manifest_path.is_file() else None
+    summary["provenance"] = build_provenance_record(
+        script="scripts/join_branch_outputs.py",
+        repo_root=repo_root,
+        manifest_version=manifest_ver,
+        split_manifest_path=manifest_path,
+        inputs={
+            "pilot_cohort_csv": pilot_path,
+            "semantic_logits_parquet": sem_logits_path,
+            "structural_logits_parquet": str_logits_path,
+            "d1_pilot_parquet": d1_path if d1_path.exists() else None,
+            "d2_pilot_parquet": d2_path if d2_path.exists() else None,
+            "d3_pilot_parquet": d3_path if d3_path.exists() else None,
+            "d4_pilot_parquet": d4_path if d4_path.exists() else None,
+            "semantic_checkpoint": Path(P["semantic_ckpt"]),
+            "structural_checkpoint": Path(P["structural_ckpt"]),
+        },
+        outputs={"paired_predictions_parquet": out_path},
+        missing_notes={
+            "semantic_checkpoint": "stored_externally_on_drive_not_present_locally",
+            "structural_checkpoint": "stored_externally_on_drive_not_present_locally",
+        },
+    )
     sum_path = experiments_dir / "paired_predictions_summary.json"
     sum_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2), flush=True)

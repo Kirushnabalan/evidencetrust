@@ -1,0 +1,22 @@
+observations:
+  - id: O01
+    timestamp: "2026-12-17T21:10"
+    provenance: ai-executed
+    content: "d1_sink_complete is applicable on 38.71% of vulnerable dev functions vs 9.15% of non-vulnerable (4.23x enrichment), and d4_critical on 44.34% vs 12.39%."
+    context: "Natural diagnostic distribution computation over 34,406 development rows in scripts/audit_diagnostics.py."
+    potential_type: heuristic
+    promoted: true
+  - id: O02
+    timestamp: "2026-12-17T22:04"
+    provenance: ai-executed
+    content: "After global Platt calibration lowers overall ECE to 0.012-0.015, truncated functions still suffer 4.75x (CodeBERT) to 10.7x (R-GCN) higher ECE and systematically under-predict vulnerability probability."
+    context: "Stage 5 calibration subgroup evaluation on held-out pilot_assess."
+    potential_type: claim
+    promoted: true
+  - id: O03
+    timestamp: "2026-12-19T00:55"
+    provenance: ai-suggested
+    content: "pilot_assess has only 85 vulnerable functions across 30 CVEs, producing wide bootstrap CIs (~0.05-0.08 PR-AUC); confirmatory significance should rely on multi-seed runs and the 347-vulnerable locked test cohort."
+    context: "Statistical power review in docs/evidence/statistical_evaluation_plan.md."
+    potential_type: heuristic
+    promoted: false

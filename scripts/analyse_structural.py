@@ -1,9 +1,4 @@
 """Analyse R-GCN structural validation predictions:
-  1. Headline val/report metrics (threshold chosen strictly on val/select; test locked)
-  2. Graph-size shortcut audit (truncated vs non-truncated FPR & Spearman rho)
-  3. D3 / D4 relationship with structural prediction errors
-  4. Exploratory structural H1 error-risk audit (5-fold CVE-grouped CV + CVE-cluster paired bootstrap)
-  5. Cross-branch complementarity preview against CodeBERT (when semantic.parquet exists)
 """
 from __future__ import annotations
 
@@ -23,6 +18,7 @@ from sklearn.preprocessing import StandardScaler
 from evidencetrust.data.split import assign_val_parts, exclude_locked, make_groups
 from evidencetrust.semantic.model import best_f1_threshold, eval_metrics
 from evidencetrust.utils.config import load_config
+from evidencetrust.utils.provenance import build_provenance_record
 
 
 def _entropy(p: np.ndarray) -> np.ndarray:
@@ -321,11 +317,22 @@ def main() -> None:
     drive_arg = next((a for a in sys.argv[1:] if not a.startswith("-")), None)
     cfg = load_config("configs/data.yaml", drive_arg)
     P = cfg["abs"]
+    repo_root = Path(__file__).resolve().parents[1]
     val, sem_val = load_val_frame(P, seed=cfg["split"]["seed"])
     res = analyse(val, sem_val_df=sem_val)
+    manifest_p = Path(P["splits_dir"]) / "split_manifest.json"
+    manifest_ver = json.loads(manifest_p.read_text(encoding="utf-8")).get("manifest_version") if manifest_p.is_file() else None
+    res["provenance"] = build_provenance_record(
+        script="scripts/analyse_structural.py",
+        repo_root=repo_root,
+        manifest_version=manifest_ver,
+        split_manifest_path=manifest_p,
+        inputs={"structural_preds": P["structural_preds"], "structural_inputs": P["structural_inputs"], "clean": P["clean"]},
+        seed=int(cfg["split"]["seed"]),
+    )
     out = Path(P["structural_report"]).with_name("structural_analysis.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(res, indent=2))
+    out.write_text(json.dumps(res, indent=2), encoding="utf-8")
     print(json.dumps(res, indent=2))
     print("saved ->", out)
 

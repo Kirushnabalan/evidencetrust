@@ -21,6 +21,7 @@ from evidencetrust.data.split import assign_val_parts, exclude_locked
 from evidencetrust.semantic.model import best_f1_threshold, eval_metrics, predict_batches, train_codebert
 from evidencetrust.utils.cache import verify_frozen_manifest
 from evidencetrust.utils.config import load_config, set_seed
+from evidencetrust.utils.provenance import build_provenance_record
 
 
 def _subgroup_rows(frame: pd.DataFrame, thr: float, scope_name: str) -> list[dict]:
@@ -66,24 +67,34 @@ def main() -> None:
     ap.add_argument("--drive-root", default=None)
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--batch-size", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=None, help="override random seed for multi-seed reproducibility")
+    ap.add_argument("--run-tag", default="", help="optional subfolder tag under experiments/runs/ for multi-seed runs")
     a = ap.parse_args()
 
     cfg = load_config(a.config, a.drive_root)
     P = cfg["abs"]
     sc = cfg["semantic"]
-    set_seed(sc["seed"])
+    seed = int(a.seed if a.seed is not None else sc["seed"])
+    set_seed(seed)
     epochs = int(a.epochs or sc["epochs"])
     bs = int(a.batch_size or sc["batch_size"])
 
-    experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    repo_root = Path(__file__).resolve().parents[1]
+    base_experiments_dir = Path(P.get("experiments_dir", Path(cfg["drive_root"]) / "artifacts" / "experiments"))
+    experiments_dir = base_experiments_dir / "runs" / a.run_tag if a.run_tag else base_experiments_dir
     experiments_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_path = (
+        Path(P["semantic_ckpt"]).with_name(f"codebert_{a.run_tag}.pt")
+        if a.run_tag
+        else Path(P["semantic_ckpt"])
+    )
 
     df = exclude_locked(pd.read_parquet(P["semantic_inputs"]))
     meta = pd.read_parquet(P["clean"], columns=["uid", "cve_id", "commit", "repo"])
     df = df.merge(meta, on="uid", how="left", validate="one_to_one")
 
     # Strict manifest enforcement: refuse to train if frozen manifest or cohort file is missing/mismatched
-    pilot_path = experiments_dir / "pilot_cohort.csv"
+    pilot_path = base_experiments_dir / "pilot_cohort.csv"
     manifest = verify_frozen_manifest(
         P["splits_dir"],
         required_files={
@@ -111,7 +122,7 @@ def main() -> None:
     model, history = train_codebert(
         tr,
         va_sel,
-        ckpt_path=P["semantic_ckpt"],
+        ckpt_path=str(ckpt_path),
         model_name=sc["model"],
         max_tokens=sc["max_tokens"],
         batch_size=bs,
@@ -150,25 +161,23 @@ def main() -> None:
     assert (preds["uid"].to_numpy() == df["uid"].to_numpy()).all()
     assert not (preds["split"] == "test").any(), "test predictions must not be written before the final freeze"
 
-    # Backward-compatible semantic.parquet + semantic_embs.npz
+    # Backward-compatible primary semantic.parquet + semantic_embs.npz (skipped for tagged secondary seed runs)
     sem_preds_path = Path(P["semantic_preds"])
-    sem_preds_path.parent.mkdir(parents=True, exist_ok=True)
-    preds.to_parquet(sem_preds_path, index=False)
-    np.savez_compressed(
-        sem_preds_path.with_name("semantic_embs.npz"),
-        uid=preds["uid"].to_numpy(dtype=str),
-        split=preds["split"].to_numpy(dtype=str),
-        dev_role=preds["dev_role"].to_numpy(dtype=str),
-        emb=embs.astype(np.float16),
-    )
+    if not a.run_tag:
+        sem_preds_path.parent.mkdir(parents=True, exist_ok=True)
+        preds.to_parquet(sem_preds_path, index=False)
+        np.savez_compressed(
+            sem_preds_path.with_name("semantic_embs.npz"),
+            uid=preds["uid"].to_numpy(dtype=str),
+            split=preds["split"].to_numpy(dtype=str),
+            dev_role=preds["dev_role"].to_numpy(dtype=str),
+            emb=embs.astype(np.float16),
+        )
 
     # Export semantic training history, logits, embeddings, report, and truncation subgroups
-    (experiments_dir / "train_history.json").write_text(
-        json.dumps({"branch": "semantic", "cohort_source": cohort_source, "history": history}, indent=2),
-        encoding="utf-8",
-    )
+    logits_path = experiments_dir / "semantic_logits.parquet"
     preds[["uid", "split", "dev_role", "label", "logit_sem", "prob_sem", "sem_available"]].to_parquet(
-        experiments_dir / "semantic_logits.parquet", index=False
+        logits_path, index=False
     )
     emb_df = pd.DataFrame({
         "uid": preds["uid"].to_numpy(),
@@ -177,7 +186,8 @@ def main() -> None:
         "sem_available": True,
         "emb": [row.astype(np.float32).tolist() for row in embs],
     })
-    emb_df.to_parquet(experiments_dir / "semantic_embeddings.parquet", index=False)
+    emb_parquet_path = experiments_dir / "semantic_embeddings.parquet"
+    emb_df.to_parquet(emb_parquet_path, index=False)
 
     # Metrics: threshold chosen strictly on calibrate_tune; reported on pilot_assess & val_non_select
     cal = preds[preds["dev_role"] == "calibrate_tune"]
@@ -186,11 +196,43 @@ def main() -> None:
     sel = preds[preds["dev_role"] == "select"]
     thr = best_f1_threshold(cal["label"].to_numpy(), cal["prob_sem"].to_numpy())
 
+    # Subgroup error breakdown by token truncation
+    sub_rows = _subgroup_rows(ass, thr, "pilot_assess") + _subgroup_rows(non_sel, thr, "val_non_select")
+    sub_csv_path = experiments_dir / "semantic_subgroups.csv"
+    pd.DataFrame(sub_rows).to_csv(sub_csv_path, index=False)
+
+    prov = build_provenance_record(
+        script="scripts/train_semantic.py",
+        repo_root=repo_root,
+        manifest_version=manifest["manifest_version"],
+        split_manifest_path=Path(P["splits_dir"]) / "split_manifest.json",
+        inputs={
+            "clean_parquet": P["clean"],
+            "semantic_inputs_parquet": P["semantic_inputs"],
+            "pilot_cohort_csv": pilot_path,
+        },
+        outputs={
+            "semantic_checkpoint": ckpt_path,
+            "semantic_logits_parquet": logits_path,
+            "semantic_embeddings_parquet": emb_parquet_path,
+            "semantic_subgroups_csv": sub_csv_path,
+        },
+        seed=seed,
+        extra={"run_tag": a.run_tag or "primary"},
+    )
+
+    (experiments_dir / "train_history.json").write_text(
+        json.dumps({"branch": "semantic", "cohort_source": cohort_source, "seed": seed, "history": history, "provenance": prov}, indent=2),
+        encoding="utf-8",
+    )
+
     report = {
         "branch": "semantic",
         "cohort_source": cohort_source,
+        "seed": seed,
+        "run_tag": a.run_tag or "primary",
         "runtime_seconds": round(time.perf_counter() - t0, 2),
-        "config": {**sc, "epochs": epochs, "batch_size": bs},
+        "config": {**sc, "epochs": epochs, "batch_size": bs, "seed": seed},
         "protocol": "epoch chosen on dev_role='select'; threshold on 'calibrate_tune'; headline reported on 'pilot_assess'; test locked",
         "threshold_from_calibrate_tune": thr,
         "history": history,
@@ -198,14 +240,12 @@ def main() -> None:
         "dev_calibrate_tune": eval_metrics(cal["label"].to_numpy(), cal["prob_sem"].to_numpy(), truncated=cal["truncated"].to_numpy(), threshold=thr),
         "dev_pilot_assess": eval_metrics(ass["label"].to_numpy(), ass["prob_sem"].to_numpy(), truncated=ass["truncated"].to_numpy(), threshold=thr),
         "dev_val_non_select": eval_metrics(non_sel["label"].to_numpy(), non_sel["prob_sem"].to_numpy(), truncated=non_sel["truncated"].to_numpy(), threshold=thr),
+        "provenance": prov,
     }
-    Path(P["semantic_report"]).parent.mkdir(parents=True, exist_ok=True)
-    Path(P["semantic_report"]).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if not a.run_tag:
+        Path(P["semantic_report"]).parent.mkdir(parents=True, exist_ok=True)
+        Path(P["semantic_report"]).write_text(json.dumps(report, indent=2), encoding="utf-8")
     (experiments_dir / "semantic_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-
-    # Subgroup error breakdown by token truncation
-    sub_rows = _subgroup_rows(ass, thr, "pilot_assess") + _subgroup_rows(non_sel, thr, "val_non_select")
-    pd.DataFrame(sub_rows).to_csv(experiments_dir / "semantic_subgroups.csv", index=False)
 
     print(json.dumps(report["dev_pilot_assess"], indent=2), flush=True)
     print("saved ->", sem_preds_path, "and semantic experiment artifacts in", experiments_dir, flush=True)

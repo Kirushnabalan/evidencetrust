@@ -1,21 +1,4 @@
 """Independent 20-function D1-D4 diagnostic reference audit and development-cohort distributions.
-
-IMPORTANT INDEPENDENCE GUARANTEE:
-  This script imports ZERO diagnostic or graph-conversion code from `evidencetrust.diagnostics`,
-  `evidencetrust.structural.cpg`, or `evidencetrust.semantic.tokenize`.
-  Every reference count for D1-D4 is produced independently from:
-    - Direct HuggingFace CodeBERT tokenizer (`microsoft/codebert-base`) offsets (D1)
-    - Standalone single-pass Java token/scope/statement parser (D1, D2, D3)
-    - Direct raw Joern CPG JSON inspection via `json.loads()` (D3, D4)
-
-Outputs written to `docs/evidence/`:
-  - reference_d1.csv        (independent D1 reference table)
-  - reference_d2.csv        (independent D2 reference table)
-  - reference_d3.csv        (independent D3 reference table)
-  - reference_d4.csv        (independent D4 reference table)
-  - audit_metrics.csv       (agreement, MAE, max error, and Spearman correlation)
-  - diagnostic_defects.csv  (logged discrepancies and construct limitations)
-  - natural_diagnostics.csv (distributions over all 34,406 development rows; 0 test rows)
 """
 from __future__ import annotations
 
@@ -30,6 +13,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from evidencetrust.utils.config import load_config
+from evidencetrust.utils.provenance import build_provenance_record
 
 # Independent copy of Java keywords & security-relevant API names (no import from diagnostics/)
 _JAVA_KW = {
@@ -1165,6 +1149,42 @@ def main() -> None:
     # Natural diagnostic distributions over all 34,406 development rows
     nat_df = _natural_distributions(experiments_dir)
     nat_df.to_csv(ev_dir / "natural_diagnostics.csv", index=False)
+
+    # Export SHA-256 provenance sidecar linking audit inputs to all 7 diagnostic audit tables
+    splits_dir = Path(P["splits_dir"])
+    manifest_p = splits_dir / "split_manifest.json"
+    manifest_ver = json.loads(manifest_p.read_text(encoding="utf-8")).get("manifest_version") if manifest_p.is_file() else None
+    audit_manifest = {
+        "n_audit_functions": int(len(audit)),
+        "n_natural_distribution_rows": int(len(nat_df)),
+        "n_logged_discrepancies": int(len(defects_df)),
+        "pilot_assess_excluded_from_audit_sample": True,
+        "test_rows_included": 0,
+        "provenance": build_provenance_record(
+            script="scripts/audit_diagnostics.py",
+            repo_root=repo_root,
+            manifest_version=manifest_ver,
+            split_manifest_path=manifest_p,
+            inputs={
+                "audit_sample_csv": ev_dir / "audit_sample.csv",
+                "clean_parquet": Path(P["clean"]),
+                "d1_pilot_parquet": experiments_dir / "d1_pilot.parquet",
+                "d2_pilot_parquet": experiments_dir / "d2_pilot.parquet",
+                "d3_pilot_parquet": experiments_dir / "d3_pilot.parquet",
+                "d4_pilot_parquet": experiments_dir / "d4_pilot.parquet",
+            },
+            outputs={
+                "reference_d1_csv": ev_dir / "reference_d1.csv",
+                "reference_d2_csv": ev_dir / "reference_d2.csv",
+                "reference_d3_csv": ev_dir / "reference_d3.csv",
+                "reference_d4_csv": ev_dir / "reference_d4.csv",
+                "audit_metrics_csv": ev_dir / "audit_metrics.csv",
+                "diagnostic_defects_csv": ev_dir / "diagnostic_defects.csv",
+                "natural_diagnostics_csv": ev_dir / "natural_diagnostics.csv",
+            },
+        ),
+    }
+    (ev_dir / "diagnostic_audit_manifest.json").write_text(json.dumps(audit_manifest, indent=2), encoding="utf-8")
 
     print(f"\nIndependent D1-D4 Reference Audit COMPLETE in {time.perf_counter() - t0:.1f}s!", flush=True)
     print("\n=== Audit Agreement & MAE (20 stratified development functions) ===")

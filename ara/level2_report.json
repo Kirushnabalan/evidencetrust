@@ -1,0 +1,177 @@
+{
+  "artifact": "EvidenceTrust",
+  "artifact_dir": "ara",
+  "review_version": "3.0.0",
+  "prerequisite": "Level 1 structural consistency verified; 63/65 pytest checks passing (2 GPU-only tests skipped locally)",
+  "overall": {
+    "grade": "Weak Accept",
+    "mean_score": 3.5,
+    "one_line_summary": "Exceptionally rigorous anti-leakage data governance, independently audited D1-D4 diagnostics, and compelling truncation-miscalibration motivation, but core RQ1/RQ3 causal and fusion experiments plus multi-seed branch variance remain unexecuted.",
+    "strengths_summary": [
+      "Frozen v2.0 dataset manifest with single-pass Java lexer, Union-Find linked-family/commit grouping, visible-input quarantine, and verified 11/11 + 5/5 SHA-256 provenance ledger.",
+      "Zero-import independent diagnostic reference audit (0 state mismatches, MAE <= 0.0035, Spearman = 1.0) paired with candid defect and construct-limitation disclosure.",
+      "Strong empirical problem proof in Stage 5 calibration: monotonic Platt scaling recovers the exact -ln(15) prior shift while revealing 4.75x-10.7x residual truncation ECE."
+    ],
+    "weaknesses_summary": [
+      "Claims C03, C04, and C05 (RQ1 incremental reliability E1-E8, RQ2 controlled degradation, and RQ3 diagnostic-aware fusion/selective review) currently have no executed experimental evidence.",
+      "Both neural base detectors (CodeBERT and R-GCN) currently report single-seed (seed=42) training runs only, leaving optimization seed variance unquantified.",
+      "Historical Colab training reports lack embedded Git commit SHA and local checkpoint SHA-256 digests (honestly recorded as null rather than fabricated)."
+    ]
+  },
+  "dimensions": {
+    "D1_evidence_relevance": {
+      "score": 3,
+      "strengths": [
+        "C01 and C02 are backed by directly relevant, independently verifiable quantitative tables (calibration_report.csv, audit_metrics.csv).",
+        "Planned experiments E03-E06 match claim types accurately (isolating ablations and shuffled placebo for C03; equal-volume paired perturbations for C04; matched-budget capacity-controlled comparisons for C05)."
+      ],
+      "weaknesses": [
+        "Three of five claims (C03, C04, C05)—constituting the paper's primary research novelty—currently cite pending experiments only."
+      ],
+      "suggestions": [
+        "Execute E03 (Stage 6 E1-E8) first as the decisive gate validating whether D1-D4 carry incremental error-prediction signal before investing GPU compute in neural fusion."
+      ]
+    },
+    "D2_falsifiability": {
+      "score": 4,
+      "strengths": [
+        "Every claim C01-C05 declares concrete numeric falsification thresholds (ECE ratios, MAE < 0.05, CVE-cluster 95% CI > 0 over E3 and E6, Delta PR-AUC >= -0.010).",
+        "Null results on RQ1/RQ3 are explicitly planned for and declared publishable if tested cleanly."
+      ],
+      "weaknesses": [
+        "Falsification criteria for C04 (controlled degradation) do not yet fix a numeric minimum effect-size margin separating critical vs. non-critical equal-volume perturbations."
+      ],
+      "suggestions": [
+        "Specify the exact minimum within-function effect size and held-out degradation family definition in Stage 8's degradation_plan.json before running E05."
+      ]
+    },
+    "D3_scope_calibration": {
+      "score": 4,
+      "strengths": [
+        "Explicitly distinguishes CVE-grouped splits from repository-disjoint generalization and discloses exact repository overlap counts.",
+        "Accurately scopes D2 as lexical def-use co-visibility, D4 as conversion retention rather than Joern soundness, and MegaVul results as strictly relative."
+      ],
+      "weaknesses": [
+        "Fixed 510-token prefix truncation on CodeBERT lacks a sliding-window/chunked encoder comparator, and historical v1 exposure to records now in locked test requires explicit Threats-to-Validity wording."
+      ],
+      "suggestions": [
+        "Retain explicit scope disclaimers in the paper's Threats to Validity section and add a chunked-CodeBERT ablation if GPU time permits."
+      ]
+    },
+    "D4_argument_coherence": {
+      "score": 4,
+      "strengths": [
+        "Clear logical progression from observations O1-O4 to gaps G1-G3, key insight, heuristics H01-H04, claims C01-C05, and experiments E01-E06.",
+        "Stage 5's residual truncation miscalibration (O3) tightly bridges global calibration to the need for D1-D4 diagnostics."
+      ],
+      "weaknesses": [
+        "G1 and G3 remain motivated and operationalized in plans rather than empirically closed until E03-E06 complete."
+      ],
+      "suggestions": [
+        "Keep C03-C05 explicitly marked untested in all manuscript drafts until E03-E06 artifacts are verified in provenance_ledger.json."
+      ]
+    },
+    "D5_exploration_integrity": {
+      "score": 4,
+      "strengths": [
+        "Exploration tree records authentic technical dead ends with specific failure modes and transferable lessons (N02 v1 checkpoint contamination & comment-quote bug; N05 temperature-scaling failure on pos_weight=15 R-GCN).",
+        "Decision nodes document real quantitative alternatives (N03 CVE-grouped vs. repo-grouped; N08 native SHA-256 provenance before MLflow)."
+      ],
+      "weaknesses": [
+        "Only one recorded session exists so far in ara/trace/sessions/ because ARA tracking was initialized post-Stage-5."
+      ],
+      "suggestions": [
+        "Append a new session record after each upcoming stage (Stages 6-10) so the research DAG remains continuously audited."
+      ]
+    },
+    "D6_methodological_rigor": {
+      "score": 2,
+      "strengths": [
+        "Zero-leakage split governance, 4-way CVE-disjoint development roles, strict locked-test exclusion, and automated SHA-256 tamper-detection tests.",
+        "Formal statistical_evaluation_plan.md specifies CVE-cluster paired bootstrap, Holm-Bonferroni correction, placebo E6, and multi-seed protocols."
+      ],
+      "weaknesses": [
+        "Current CodeBERT and R-GCN baseline metrics come from a single random seed (seed=42) with no executed multi-seed variance.",
+        "Historical Colab checkpoint files (codebert.pt, rgcn.pt) have unverified external SHA-256 digests locally and unrecorded historical Git SHAs.",
+        "Core comparative baselines (E1-E8, complexity-gated fusion control, matched-budget review selectors) are not yet executed."
+      ],
+      "suggestions": [
+        "Run 3-seed R-GCN (seeds 42, 137, 2025) and scripts/audit_provenance.py inside Colab to hash Drive checkpoints, then execute Stage 6 E1-E8 and 5-seed Stage 7 fusion comparisons."
+      ]
+    }
+  },
+  "findings": [
+    {
+      "finding_id": "F01",
+      "dimension": "D1_evidence_relevance",
+      "severity": "critical",
+      "target_file": "logic/claims.md",
+      "target_entity": "C03",
+      "evidence_span": "- **Proof**: [\"pending: E03\"]",
+      "observation": "Claims C03, C04, and C05 represent the core novel contributions of EvidenceTrust but currently point only to pending experiments E03-E06.",
+      "reasoning": "Without executed controlled comparisons (E1-E8, capacity-matched fusion, controlled degradation, selective review), the empirical contribution cannot yet support publication acceptance.",
+      "suggestion": "Execute E03 (Stage 6 E1-E8) immediately after this audit is reviewed, followed sequentially by E04, E05, and E06."
+    },
+    {
+      "finding_id": "F02",
+      "dimension": "D6_methodological_rigor",
+      "severity": "major",
+      "target_file": "logic/experiments.md",
+      "target_entity": "E02",
+      "evidence_span": "single-seed `seed = 42` base models",
+      "observation": "Both CodeBERT and R-GCN development baselines rely on a single training seed (42).",
+      "reasoning": "On an imbalanced dataset (5.71% vulnerable) with 85 vulnerable functions in pilot_assess, single-seed metrics confound architectural signal with training-seed variance.",
+      "suggestion": "Execute the prepared 3-seed R-GCN cell (seeds 42, 137, 2025) in notebooks/02_rgcn_structural.ipynb (~4.5 min for 2 additional seeds) and 5-seed fusion comparisons in Stage 7; run 3-seed CodeBERT if GPU quota permits or explicitly scope CodeBERT as single-seed with CVE-cluster CIs."
+    },
+    {
+      "finding_id": "F03",
+      "dimension": "D6_methodological_rigor",
+      "severity": "major",
+      "target_file": "trace/exploration_tree.yaml",
+      "target_entity": "N04",
+      "evidence_span": "Single-seed (seed=42) pilot_assess baselines",
+      "observation": "The historical Colab run that produced codebert.pt, rgcn.pt, and branch logits preceded embedded Git-SHA and checkpoint SHA-256 provenance recording.",
+      "reasoning": "While downstream join, calibration, and audit chains are now 100% SHA-256 verified, the link from raw .pt weights on Drive to semantic_logits.parquet and structural_logits.parquet is not yet locally checksummed.",
+      "suggestion": "Run `python scripts/audit_provenance.py --drive-root /content/drive/MyDrive/dataset` in Colab where Drive checkpoints are mounted so exact checkpoint SHA-256 digests are recorded without fabricating historical Git SHAs."
+    },
+    {
+      "finding_id": "F04",
+      "dimension": "D3_scope_calibration",
+      "severity": "minor",
+      "target_file": "logic/problem.md",
+      "target_entity": "O1",
+      "evidence_span": "`CodeBERT` uses fixed `510`-token prefix truncation; multi-window chunked encoders remain a declared scope boundary.",
+      "observation": "No sliding-window or chunked-CodeBERT baseline is implemented to separate prefix-truncation failure from inherent semantic encoder error.",
+      "reasoning": "Reviewers frequently ask whether longer-context encoding eliminates the need for D1/D2 diagnostics.",
+      "suggestion": "Emphasize that longer sequence windows do not resolve CPG/R-GCN graph loss (D3/D4) or fixed production budgets, and add a sliding-window CodeBERT ablation as optional future/stretch evidence if compute allows."
+    },
+    {
+      "finding_id": "F05",
+      "dimension": "D2_falsifiability",
+      "severity": "suggestion",
+      "target_file": "logic/claims.md",
+      "target_entity": "C04",
+      "evidence_span": "drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals",
+      "observation": "C04 specifies directional superiority under equal-volume degradation without a pre-registered numeric minimum margin.",
+      "reasoning": "Pre-registering a concrete minimum effect size and held-out family before Stage 8 prevents post-hoc threshold tuning.",
+      "suggestion": "Freeze the exact degradation plan and numeric pass threshold in docs/evidence/degradation_plan.json before running Stage 8."
+    }
+  ],
+  "questions_for_authors": [
+    "Does E5 (revised AST D1-D4) still outperform E3 once all diagnostic applicability masks (which are 4.23x enriched on vulnerable functions) and code/graph complexity controls are included?",
+    "How stable are R-GCN PR-AUC, ROC-AUC, and calibrated Brier scores across seeds {42, 137, 2025}, and does seed variance exceed the observed performance gap between candidate fusion architectures?",
+    "Given that historical v1 exploratory experiments touched 3,567 UIDs later placed in v2.0 locked test, how will the final paper disclose this historical exposure alongside the fresh v2.0 single-shot test protocol?"
+  ],
+  "read_order": [
+    "ara/PAPER.md",
+    "ara/logic/claims.md",
+    "ara/logic/experiments.md",
+    "ara/logic/problem.md",
+    "ara/logic/solution/heuristics.md",
+    "ara/trace/exploration_tree.yaml",
+    "ara/evidence/README.md",
+    "docs/evidence/provenance_ledger.json",
+    "docs/evidence/calibration_report.csv",
+    "docs/evidence/audit_metrics.csv"
+  ]
+}

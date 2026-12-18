@@ -1,0 +1,155 @@
+{
+  "n_audit_functions": 20,
+  "n_natural_distribution_rows": 70,
+  "n_logged_discrepancies": 20,
+  "pilot_assess_excluded_from_audit_sample": true,
+  "test_rows_included": 0,
+  "provenance": {
+    "schema_version": "1.0",
+    "recorded_at_utc": "2026-12-18T19:27:37Z",
+    "script": "scripts/audit_diagnostics.py",
+    "git": {
+      "git_available": true,
+      "commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "commit_short": "44065b2",
+      "branch": "main",
+      "working_tree_dirty": true,
+      "dirty_files_count": 23,
+      "dirty_files_sample": [
+        "M README.md",
+        " M docs/evidence/experimental_summary.md",
+        " M docs/evidence/pytest_report.txt",
+        " M notebooks/02_rgcn_structural.ipynb",
+        " M scripts/analyse_semantic.py",
+        " M scripts/analyse_structural.py",
+        " M scripts/audit_diagnostics.py",
+        " M scripts/join_branch_outputs.py",
+        " M scripts/train_semantic.py",
+        " M scripts/train_structural.py",
+        " M tests/test_structural_model.py",
+        "?? docs/evidence/calibration_report.csv",
+        "?? docs/evidence/research_integrity_audit.md",
+        "?? docs/evidence/semantic_calibrator.json",
+        "?? docs/evidence/statistical_evaluation_plan.md"
+      ]
+    },
+    "manifest_version": "v2.0",
+    "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+    "seed": null,
+    "python_version": "3.11.9",
+    "packages": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-java": "0.23.5",
+      "transformers": "5.22.2",
+      "pandas": "3.1.1"
+    },
+    "inputs": {
+      "audit_sample_csv": {
+        "name": "audit_sample.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 5374,
+        "sha256": "b2a7d1127ca0e52f1cfa2cbf332cb96985d207665acd40fd3749e3a7ec664d19",
+        "status": "verified_on_disk"
+      },
+      "clean_parquet": {
+        "name": "clean.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 13005553,
+        "sha256": "9862e89df340f50b6bd747beab915bc83141523b0f1a8dc284383eceee4a4fcc",
+        "status": "verified_on_disk"
+      },
+      "d1_pilot_parquet": {
+        "name": "d1_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1056882,
+        "sha256": "752ef9f63c27be9c1e6058d18f1900d9f3ba39c297d7a90998ea98538bf1f317",
+        "status": "verified_on_disk"
+      },
+      "d2_pilot_parquet": {
+        "name": "d2_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 884108,
+        "sha256": "cb2184ce2fd347723434e3c189d5fc06303c352943e7147b8f206a5f229c4258",
+        "status": "verified_on_disk"
+      },
+      "d3_pilot_parquet": {
+        "name": "d3_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1032464,
+        "sha256": "7eb1940809bba4588fecb1d0de0ea406417d702c28d9a7ca6a933b714466424c",
+        "status": "verified_on_disk"
+      },
+      "d4_pilot_parquet": {
+        "name": "d4_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1093288,
+        "sha256": "e67703f314306fab127a79ecb1b835addcce385f00b3607da599a6d796573c02",
+        "status": "verified_on_disk"
+      }
+    },
+    "outputs": {
+      "reference_d1_csv": {
+        "name": "reference_d1.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 3725,
+        "sha256": "d75bff51c77d32e65ee2ad1236cda206e612a26540d127392eef6712e94afef5",
+        "status": "verified_on_disk"
+      },
+      "reference_d2_csv": {
+        "name": "reference_d2.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 2163,
+        "sha256": "7157b0997778caa7488bc1564f7e526df9ac0cc7cf94f5d82274bd41f863f440",
+        "status": "verified_on_disk"
+      },
+      "reference_d3_csv": {
+        "name": "reference_d3.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 5476,
+        "sha256": "ae3b7a7b987b064bb41114424d8130ce21c5d5251330180797c954c1d7ddf62b",
+        "status": "verified_on_disk"
+      },
+      "reference_d4_csv": {
+        "name": "reference_d4.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 4574,
+        "sha256": "3224cfeb30f11a2a44007b0949f61cd4cfd9114841956a1a534415716abc0096",
+        "status": "verified_on_disk"
+      },
+      "audit_metrics_csv": {
+        "name": "audit_metrics.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 660,
+        "sha256": "090d392c27deba317ef17c70e7ffa62a3ff0e3ae3ddcd2ffb2616e34fd53d19f",
+        "status": "verified_on_disk"
+      },
+      "diagnostic_defects_csv": {
+        "name": "diagnostic_defects.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 5432,
+        "sha256": "514f52f0fc00a724205a76b07b5cdb5cfd6e886a49c57a7ff119a0b7bb1f0b98",
+        "status": "verified_on_disk"
+      },
+      "natural_diagnostics_csv": {
+        "name": "natural_diagnostics.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 7561,
+        "sha256": "898eb6839b8c6ef9777216bcc8134713a1b20985efca2e1863a4e3587923cd93",
+        "status": "verified_on_disk"
+      }
+    }
+  }
+}

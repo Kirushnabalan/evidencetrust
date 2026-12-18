@@ -1,0 +1,59 @@
+session:
+  id: "2026-12-19_001"
+  timestamp: "2026-12-19T00:51"
+  summary: "Standardized publication naming, completed Stage 5 probability calibration, resolved native Git/SHA-256 provenance gaps, documented multi-seed statistical plan, and completed pre-Stage-6 research integrity audit."
+
+events_logged:
+  - type: experiment
+    id: N07
+    provenance: ai-executed
+    summary: "Independent 20-function D1-D4 reference audit verified 0 state mismatches and MAE <= 0.0035; natural dev distributions revealed 4.23x vulnerable sink applicability enrichment."
+  - type: dead_end
+    id: N05
+    provenance: ai-executed
+    summary: "1-parameter temperature scaling failed on pos_weight=15 R-GCN logits (ECE worsened 0.3149 -> 0.3512)."
+  - type: experiment
+    id: N06
+    provenance: ai-executed
+    summary: "Strictly monotonic Platt scaling cut pilot_assess ECE by 89.7% (CodeBERT) and 95.3% (R-GCN) while exposing 4.75x-10.7x residual truncation ECE gap."
+  - type: decision
+    id: N08
+    provenance: user
+    summary: "User mandated publication-grade naming hygiene, native Git/SHA-256 provenance verification, honest handling of missing historical metadata, no MLflow yet, and pre-Stage-6 examiner rigor audit."
+
+ai_actions:
+  - action: "Refactored repository naming and added automated naming-hygiene test"
+    provenance: ai-executed
+    files_changed: ["scripts/freeze_dataset_manifest.py", "scripts/audit_diagnostics.py", "tests/test_diagnostic_audit.py", "README.md"]
+  - action: "Implemented Stage 5 Temperature and Platt calibration pipeline and tests"
+    provenance: ai-executed
+    files_changed: ["src/evidencetrust/fusion/calibration.py", "scripts/calibrate_branches.py", "tests/test_calibration.py", "docs/evidence/calibration_report.csv"]
+  - action: "Implemented native Git/SHA-256 provenance engine, audit ledger CLI, multi-seed CLI flags, provenance tests, and integrity/statistical audit docs"
+    provenance: ai-executed
+    files_changed: ["src/evidencetrust/utils/provenance.py", "scripts/audit_provenance.py", "tests/test_provenance.py", "docs/evidence/provenance_ledger.json", "docs/evidence/statistical_evaluation_plan.md", "docs/evidence/research_integrity_audit.md"]
+
+claims_touched:
+  - id: C01
+    action: confirmed
+    provenance: ai-executed
+  - id: C02
+    action: confirmed
+    provenance: ai-executed
+  - id: C03
+    action: created
+    provenance: user
+  - id: C04
+    action: created
+    provenance: user
+  - id: C05
+    action: created
+    provenance: user
+
+open_threads:
+  - "Execute Stage 6 (E1-E8 controlled incremental reliability study) after user reviews the integrity audit."
+  - "Run audit_provenance.py and 3-seed R-GCN (seeds 137, 2025) in Colab to record Drive checkpoint SHA-256s and structural seed variance."
+  - "Execute Stages 7-9 (fusion comparators, controlled equal-volume degradation, fixed-budget selective review) prior to single-shot locked test evaluation."
+
+ai_suggestions_pending:
+  - "Optional lightweight MLflow logging adapter for Stage 6+ multi-run comparisons (explicitly deferred by user)."
+  - "Optional 3-seed CodeBERT rerun if Colab GPU quota permits."

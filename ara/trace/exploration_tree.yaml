@@ -1,0 +1,113 @@
+tree:
+  - id: N01
+    type: question
+    title: "Can label-free representation adequacy diagnostics (D1-D4) improve reliability and selective review for multimodal Java vulnerability detection?"
+    provenance: user
+    timestamp: "2026-12-12T09:00"
+    description: >
+      Investigate whether AST/CPG-grounded diagnostics measuring evidence lost before CodeBERT
+      and R-GCN inference add incremental error-prediction signal (RQ1), measure loss accurately
+      (RQ2), and reduce unsafe clearances under fixed review budgets (RQ3).
+    children:
+
+      - id: N02
+        type: dead_end
+        title: "Two-pass regex Java normalisation and reuse of v1 CodeBERT checkpoint"
+        provenance: ai-executed
+        timestamp: "2026-12-15T11:00"
+        hypothesis: >
+          Regex comment/literal stripping and reusing the v1 CodeBERT checkpoint would allow
+          direct continuation onto downstream fusion.
+        failure_mode: >
+          Unmatched quotes inside // comments swallowed executable code in dedup; 18 cross-CVE
+          vulnerable/fixed families crossed split boundaries; v1 CodeBERT had trained on 4,171
+          UIDs now in v2.0 val and 3,567 UIDs now in v2.0 locked test.
+        lesson: >
+          Replaced with single-pass Java lexical scanner, Union-Find linked-family + commit
+          unification, visible-input duplicate quarantine, and formal rejection of v1 checkpoint
+          (docs/evidence/checkpoint_audit.json).
+
+      - id: N03
+        type: decision
+        title: "Adopt CVE-grouped linked-family splitting over repository-disjoint splitting"
+        provenance: user
+        timestamp: "2026-12-15T11:10"
+        choice: >
+          Adopt group_by=cve_id with Union-Find commit and code_after linking (69.9%/15.0%/15.1%,
+          zero CVE/commit/code/code_after overlap) and disclose repository overlap explicitly.
+        alternatives:
+          - "group_by=repo (skewed 78.2%/9.3%/12.5% split by mega-repos and leaked 2 multi-repo CVEs)"
+        evidence: >
+          Quantitative comparison in docs/evidence/split_policy.md and docs/evidence/overlap_repo.csv.
+        children:
+
+          - id: N04
+            type: experiment
+            title: "Train fresh v2.0 CodeBERT and Multi-Relational R-GCN baselines on Tesla T4 GPU"
+            provenance: ai-executed
+            timestamp: "2026-12-15T13:30"
+            result: >
+              Single-seed (seed=42) pilot_assess baselines: CodeBERT PR-AUC 0.2573, ROC-AUC 0.8207,
+              raw Brier 0.0735; R-GCN PR-AUC 0.1716, ROC-AUC 0.7773, raw Brier 0.1838 (inflated by
+              pos_weight=15). Aligned 34,406/34,406 dev UIDs with 0 test rows.
+            evidence: [C01, "docs/evidence/experimental_summary.md"]
+            children:
+
+              - id: N05
+                type: dead_end
+                title: "1-parameter temperature scaling on pos_weight=15 R-GCN logits"
+                provenance: ai-executed
+                timestamp: "2026-12-17T22:03"
+                hypothesis: >
+                  Standard 1-parameter temperature scaling sigmoid(z / T) would calibrate both
+                  CodeBERT and R-GCN probabilities.
+                failure_mode: >
+                  Temperature scaling cannot shift the z=0 intercept induced by pos_weight=15;
+                  R-GCN pilot_assess ECE worsened from 0.3149 to 0.3512 and Brier rose from
+                  0.1838 to 0.1865.
+                lesson: >
+                  Class-weighted binary detectors require an intercept term; strictly monotonic
+                  Platt scaling (a > 0) is necessary to undo the +ln(pos_weight) log-odds shift.
+
+              - id: N06
+                type: experiment
+                title: "Post-hoc monotonic Platt scaling vs. temperature scaling on calibrate_tune"
+                also_depends_on: [N04]
+                provenance: ai-executed
+                timestamp: "2026-12-17T22:04"
+                result: >
+                  Platt scaling reduced pilot_assess ECE by 89.7% on CodeBERT (0.1161 -> 0.0120,
+                  Brier 0.0735 -> 0.0473) and 95.3% on R-GCN (0.3149 -> 0.0149, Brier 0.1838 ->
+                  0.0499; learned bias -2.7136 vs -ln(15)=-2.7081) with identical ROC-AUC/PR-AUC.
+                  Crucially, truncated functions retained 4.75x (CodeBERT) to 10.7x (R-GCN) worse ECE.
+                evidence: [C01, "docs/evidence/calibration_report.csv"]
+
+          - id: N07
+            type: experiment
+            title: "Independent 20-function D1-D4 reference audit and dev cohort distributions"
+            provenance: ai-executed
+            timestamp: "2026-12-17T21:10"
+            result: >
+              Zero-import reference verifier achieved 0 state mismatches across 12 metrics,
+              MAE=0.0000 on D1/D3_extract/D4, d2_defuse MAE=0.0035, d3_convert MAE=0.0006,
+              Spearman=1.0. Logged 3 non-crypto .getInstance() sink false positives and discovered
+              4.23x vulnerable enrichment in d1_sink_complete applicability (38.71% vs 9.15%).
+            evidence: [C02, "docs/evidence/audit_metrics.csv", "docs/evidence/natural_diagnostics.csv"]
+
+          - id: N08
+            type: decision
+            title: "Standardize publication-grade naming and resolve native provenance before MLflow or Stage 6"
+            also_depends_on: [N06, N07]
+            provenance: user
+            timestamp: "2026-12-19T00:51"
+            choice: >
+              Refactor repository to publication-grade naming with automated hygiene tests, build
+              zero-dependency Git + SHA-256 provenance ledger and tamper-detection tests, preserve
+              frozen manifests and unrecorded historical nulls honestly, defer MLflow until Stage 6+,
+              and document a multi-seed statistical evaluation plan before entering Stage 6.
+            alternatives:
+              - "Introduce MLflow immediately and proceed directly to Stage 6 without auditing lineage"
+              - "Leave single-seed and unlinked report provenance unresolved until final paper writing"
+            evidence: >
+              docs/evidence/provenance_ledger.json (11/11 frozen targets, 5/5 downstream reports
+              verified, 0 errors), docs/evidence/research_integrity_audit.md, 63 passed pytest tests.
