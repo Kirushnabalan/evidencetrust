@@ -20,3 +20,24 @@ observations:
     context: "Statistical power review in docs/evidence/statistical_evaluation_plan.md."
     potential_type: heuristic
     promoted: false
+  - id: O04
+    timestamp: "2026-12-19T01:28"
+    provenance: ai-executed
+    content: "CodeBERT best-F1 threshold selection on calibrate_tune (88 positives) is highly unstable: a +0.0009 F1 bump (0.3221 at thr=0.37 vs 0.3230 at thr=0.705) halves pilot_assess recall from 49.41% to 25.88%."
+    context: "Cross-check between semantic_report.json and docs/evidence/calibration_report.csv during independent examiner audit."
+    potential_type: heuristic
+    promoted: false
+  - id: O05
+    timestamp: "2026-12-19T01:28"
+    provenance: ai-executed
+    content: "R-GCN exhibits wide cross-role variance across equally sized 23-30 CVE dev roles (select PR-AUC 0.2203 / ROC-AUC 0.8393 vs calibrate_tune 0.1382 / 0.6958 vs pilot_assess 0.1716 / 0.7773) and peaks at Epoch 1 before overfitting."
+    context: "Forensic inspection of training_history.json and docs/evidence/calibration_report.csv."
+    potential_type: heuristic
+    promoted: false
+  - id: O06
+    timestamp: "2026-12-19T01:28"
+    provenance: ai-executed
+    content: "All 5 downstream provenance JSONs and provenance_ledger.json currently record working_tree_dirty=true on commit 44065b2, and semantic/structural input parquets (15:37-15:38Z) post-date historical Colab logits (15:11Z)."
+    context: "Independent reproducibility audit of docs/evidence/provenance_ledger.json and artifact UTC timestamps."
+    potential_type: limitation
+    promoted: false

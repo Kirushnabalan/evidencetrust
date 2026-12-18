@@ -21,6 +21,61 @@ SEM_CODE_FILES = [
 ]
 
 
+def summarize_semantic_diagnostics(enc: pd.DataFrame, runtime_seconds: float) -> dict:
+    """Summarize semantic diagnostics strictly on development splits (locked `test` excluded)."""
+    dev = enc[enc["split"] != "test"]
+    summary: dict = {
+        "runtime_seconds": round(float(runtime_seconds), 2),
+        "summary_scope": "dev_only_test_excluded",
+        "test_rows_excluded_from_summary": int((enc["split"] == "test").sum()),
+    }
+    for name, g in [("dev_all", dev)] + [(s, dev[dev["split"] == s]) for s in ("train", "val")]:
+        tr = g[g["truncated"]]
+        summary[name] = {
+            "n": int(len(g)),
+            "truncated": round(float(g["truncated"].mean()), 4) if len(g) else 0.0,
+            "d1_raw_mean": round(float(g["d1_raw"].mean()), 4) if len(g) else 0.0,
+            "d1_legacy_regex_mean": round(float(g["d1_legacy_regex"].mean()), 4) if len(g) else 0.0,
+            "d1_mean": round(float(g["d1"].mean()), 4) if len(g) else 0.0,
+            "d1_sink_complete_mean_applicable": round(float(g["d1_sink_complete"].dropna().mean()), 4)
+            if g["d1_sink_complete"].notna().any()
+            else None,
+            "d1_sink_applicable_share": round(float((g["d1_sink_state"] == "ok").mean()), 4) if len(g) else 0.0,
+            "d2_orig_mean": round(float(g["d2"].mean()), 4) if len(g) else 0.0,
+            "d2_defuse_mean_applicable": round(float(g["d2_defuse"].dropna().mean()), 4)
+            if g["d2_defuse"].notna().any()
+            else None,
+            "d2_defuse_applicable_share": round(float((g["d2_defuse_state"] == "ok").mean()), 4) if len(g) else 0.0,
+            "d1_raw_mean_truncated": round(float(tr["d1_raw"].mean()), 4) if len(tr) else None,
+            "d1_sink_mean_truncated": round(float(tr["d1_sink_complete"].dropna().mean()), 4)
+            if len(tr) and tr["d1_sink_complete"].notna().any()
+            else None,
+            "d2_defuse_mean_truncated": round(float(tr["d2_defuse"].dropna().mean()), 4)
+            if len(tr) and tr["d2_defuse"].notna().any()
+            else None,
+            "n_omitted_sinks_total": int(g["n_omitted_sinks"].sum()),
+        }
+    vul_dev = dev[dev["label"] == 1]
+    non_vul_dev = dev[dev["label"] == 0]
+    summary["vul_vs_nonvul_dev"] = {
+        "vul_d1_raw": round(float(vul_dev["d1_raw"].mean()), 4) if len(vul_dev) else None,
+        "non_vul_d1_raw": round(float(non_vul_dev["d1_raw"].mean()), 4) if len(non_vul_dev) else None,
+        "vul_d1_sink": round(float(vul_dev["d1_sink_complete"].dropna().mean()), 4)
+        if vul_dev["d1_sink_complete"].notna().any()
+        else None,
+        "non_vul_d1_sink": round(float(non_vul_dev["d1_sink_complete"].dropna().mean()), 4)
+        if non_vul_dev["d1_sink_complete"].notna().any()
+        else None,
+        "vul_d2_defuse": round(float(vul_dev["d2_defuse"].dropna().mean()), 4)
+        if vul_dev["d2_defuse"].notna().any()
+        else None,
+        "non_vul_d2_defuse": round(float(non_vul_dev["d2_defuse"].dropna().mean()), 4)
+        if non_vul_dev["d2_defuse"].notna().any()
+        else None,
+    }
+    return summary
+
+
 def main() -> None:
     t0 = time.perf_counter()
     drive_arg = next((a for a in sys.argv[1:] if not a.startswith("-")), None)
@@ -58,33 +113,7 @@ def main() -> None:
         extra={"n_rows": int(len(enc)), "has_legacy_regex_d1": "d1_legacy_regex" in enc.columns},
     )
 
-    summary: dict = {"runtime_seconds": round(time.perf_counter() - t0, 2)}
-    for name, g in [("all", enc)] + [(s, enc[enc.split == s]) for s in ("train", "val", "test")]:
-        tr = g[g.truncated]
-        summary[name] = {
-            "n": int(len(g)),
-            "truncated": round(float(g.truncated.mean()), 4),
-            "d1_raw_mean": round(float(g.d1_raw.mean()), 4),
-            "d1_legacy_regex_mean": round(float(g["d1_legacy_regex"].mean()), 4),
-            "d1_mean": round(float(g.d1.mean()), 4),
-            "d1_sink_complete_mean_applicable": round(float(g["d1_sink_complete"].dropna().mean()), 4),
-            "d1_sink_applicable_share": round(float((g["d1_sink_state"] == "ok").mean()), 4),
-            "d2_orig_mean": round(float(g.d2.mean()), 4),
-            "d2_defuse_mean_applicable": round(float(g["d2_defuse"].dropna().mean()), 4),
-            "d2_defuse_applicable_share": round(float((g["d2_defuse_state"] == "ok").mean()), 4),
-            "d1_raw_mean_truncated": round(float(tr.d1_raw.mean()), 4),
-            "d1_sink_mean_truncated": round(float(tr["d1_sink_complete"].dropna().mean()), 4),
-            "d2_defuse_mean_truncated": round(float(tr["d2_defuse"].dropna().mean()), 4),
-            "n_omitted_sinks_total": int(g["n_omitted_sinks"].sum()),
-        }
-    summary["vul_vs_nonvul"] = {
-        "vul_d1_raw": round(float(enc.loc[enc.label == 1, "d1_raw"].mean()), 4),
-        "non_vul_d1_raw": round(float(enc.loc[enc.label == 0, "d1_raw"].mean()), 4),
-        "vul_d1_sink": round(float(enc.loc[enc.label == 1, "d1_sink_complete"].dropna().mean()), 4),
-        "non_vul_d1_sink": round(float(enc.loc[enc.label == 0, "d1_sink_complete"].dropna().mean()), 4),
-        "vul_d2_defuse": round(float(enc.loc[enc.label == 1, "d2_defuse"].dropna().mean()), 4),
-        "non_vul_d2_defuse": round(float(enc.loc[enc.label == 0, "d2_defuse"].dropna().mean()), 4),
-    }
+    summary = summarize_semantic_diagnostics(enc, runtime_seconds=time.perf_counter() - t0)
 
     Path(P["audit_dir"]).mkdir(parents=True, exist_ok=True)
     rep_path = Path(P["audit_dir"]) / "semantic_diagnostics.json"

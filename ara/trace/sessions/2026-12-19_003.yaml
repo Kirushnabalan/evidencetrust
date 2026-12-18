@@ -1,0 +1,29 @@
+session:
+  id: "2026-12-19_003"
+  timestamp: "2026-12-19T01:44"
+  summary: "Completed pre-Stage-6 Step 1 implementation fixes: locked Stage 6 pre-registration, separated frozen cache packages from extended provenance packages + runtime device, scoped input-builder summaries to dev splits only, fixed two doc discrepancies, and verified 66 passed / 2 skipped pytest with zero frozen artifact changes."
+
+events_logged:
+  - type: decision
+    id: N10
+    provenance: user
+    summary: "Completed pre-Stage-6 protocol lock, cache-safe provenance environment tracking, and dev-only diagnostic summaries prior to clean Git snapshot (Step 2) and Stage 6 execution."
+
+ai_actions:
+  - action: "Locked Stage 6 pre-registration and corrected verified runtime/score doc figures"
+    provenance: ai-executed
+    files_changed: ["docs/evidence/statistical_evaluation_plan.md", "docs/evidence/research_integrity_audit.md", "docs/evidence/experimental_summary.md"]
+  - action: "Separated CACHE_FINGERPRINT_PACKAGES from PROVENANCE_PACKAGES and added runtime_device tracking"
+    provenance: ai-executed
+    files_changed: ["src/evidencetrust/utils/cache.py", "src/evidencetrust/utils/provenance.py"]
+  - action: "Scoped build_semantic_inputs.py and build_structural_inputs.py summary helpers to dev splits only and added 3 regression tests"
+    provenance: ai-executed
+    files_changed: ["scripts/build_semantic_inputs.py", "scripts/build_structural_inputs.py", "tests/test_provenance.py"]
+
+claims_touched: []
+
+open_threads:
+  - "Step 2: User commits clean Step 1 snapshot to GitHub, then re-run provenance refresh so working_tree_dirty=false before launching Stage 6."
+  - "Before Stage 7 / locked test: run full pytest (68/68) and audit_provenance.py in Colab PyTorch runtime to verify Drive .pt hashes and execute 5-seed R-GCN."
+
+ai_suggestions_pending: []

@@ -11,6 +11,7 @@ block linking:
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import platform
 import re
@@ -19,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Mapping
 
-from evidencetrust.utils.cache import collect_package_versions, sha256_file
+from evidencetrust.utils.cache import PROVENANCE_PACKAGES, collect_package_versions, sha256_file
 
 PROVENANCE_SCHEMA_VERSION = "1.0"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -109,6 +110,36 @@ def hash_artifact_ref(
     }
 
 
+def collect_runtime_device() -> dict[str, Any]:
+    """Capture non-intrusive PyTorch/CUDA runtime metadata without fabricating GPU details."""
+    if importlib.util.find_spec("torch") is None:
+        return {
+            "torch_installed": False,
+            "cuda_available": False,
+            "cuda_version": None,
+            "gpu_name": None,
+        }
+    try:
+        import torch  # type: ignore
+
+        cuda_ok = bool(torch.cuda.is_available())
+        gpu_name = str(torch.cuda.get_device_name(0)) if cuda_ok else None
+        cuda_ver = getattr(torch.version, "cuda", None)
+        return {
+            "torch_installed": True,
+            "cuda_available": cuda_ok,
+            "cuda_version": str(cuda_ver) if cuda_ver is not None else None,
+            "gpu_name": gpu_name,
+        }
+    except Exception:
+        return {
+            "torch_installed": True,
+            "cuda_available": None,
+            "cuda_version": None,
+            "gpu_name": None,
+        }
+
+
 def build_provenance_record(
     script: str,
     repo_root: str | Path | None = None,
@@ -144,7 +175,8 @@ def build_provenance_record(
         "split_manifest_sha256": sm_sha,
         "seed": int(seed) if seed is not None else None,
         "python_version": platform.python_version(),
-        "packages": collect_package_versions(),
+        "packages": collect_package_versions(PROVENANCE_PACKAGES),
+        "runtime_device": collect_runtime_device(),
         "inputs": in_refs,
         "outputs": out_refs,
     }

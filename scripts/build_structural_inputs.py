@@ -121,42 +121,75 @@ def main() -> None:
         extra={"n_rows": int(len(out_df)), "mapping_modes": out_df["d3_mapping_mode"].value_counts().to_dict()},
     )
 
-    summary: dict = {
-        "max_nodes": max_nodes,
-        "runtime_seconds": round(time.perf_counter() - t0, 2),
-        "graph_state_counts": out_df["graph_state"].value_counts().to_dict(),
-        "d3_mapping_mode_counts": out_df["d3_mapping_mode"].value_counts().to_dict(),
-    }
-    for name, g in [("all", out_df)] + [(s, out_df[out_df.split == s]) for s in ("train", "val", "test")]:
-        tr_g = g[g.node_truncated]
-        summary[name] = {
-            "n": int(len(g)),
-            "graph_valid": int(g.graph_valid.sum()),
-            "node_truncated": round(float(g.node_truncated.mean()), 4),
-            "d3_raw_mean": round(float(g.d3_raw.mean()), 4),
-            "d3_extract_mean": round(float(g["d3_extract"].dropna().mean()), 4),
-            "d3_convert_mean": round(float(g["d3_convert"].dropna().mean()), 4),
-            "d4_mean": round(float(g.d4.mean()), 4),
-            "d4_critical_mean_applicable": round(float(g["d4_critical"].dropna().mean()), 4),
-            "d3_convert_mean_truncated": round(float(tr_g["d3_convert"].dropna().mean()), 4) if len(tr_g) else 1.0,
-            "d4_critical_mean_truncated": round(float(tr_g["d4_critical"].dropna().mean()), 4) if len(tr_g) else 1.0,
-        }
-    summary["vul_vs_nonvul"] = {
-        "vul_node_truncated": round(float(out_df.loc[out_df.label == 1, "node_truncated"].mean()), 4),
-        "non_vul_node_truncated": round(float(out_df.loc[out_df.label == 0, "node_truncated"].mean()), 4),
-        "vul_d3_extract": round(float(out_df.loc[out_df.label == 1, "d3_extract"].dropna().mean()), 4),
-        "non_vul_d3_extract": round(float(out_df.loc[out_df.label == 0, "d3_extract"].dropna().mean()), 4),
-        "vul_d3_convert": round(float(out_df.loc[out_df.label == 1, "d3_convert"].dropna().mean()), 4),
-        "non_vul_d3_convert": round(float(out_df.loc[out_df.label == 0, "d3_convert"].dropna().mean()), 4),
-        "vul_d4_critical": round(float(out_df.loc[out_df.label == 1, "d4_critical"].dropna().mean()), 4),
-        "non_vul_d4_critical": round(float(out_df.loc[out_df.label == 0, "d4_critical"].dropna().mean()), 4),
-    }
+    summary = summarize_structural_diagnostics(out_df, max_nodes=max_nodes, runtime_seconds=time.perf_counter() - t0)
 
     Path(P["audit_dir"]).mkdir(parents=True, exist_ok=True)
     rep_path = Path(P["audit_dir"]) / "structural_diagnostics.json"
     rep_path.write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2), flush=True)
     print("saved ->", out_path, "and", rep_path, flush=True)
+
+
+def summarize_structural_diagnostics(out_df: pd.DataFrame, max_nodes: int, runtime_seconds: float) -> dict:
+    """Summarize structural diagnostics strictly on development splits (locked `test` excluded)."""
+    dev = out_df[out_df["split"] != "test"]
+    summary: dict = {
+        "max_nodes": int(max_nodes),
+        "runtime_seconds": round(float(runtime_seconds), 2),
+        "summary_scope": "dev_only_test_excluded",
+        "test_rows_excluded_from_summary": int((out_df["split"] == "test").sum()),
+        "graph_state_counts_dev": dev["graph_state"].value_counts().to_dict(),
+        "d3_mapping_mode_counts_dev": dev["d3_mapping_mode"].value_counts().to_dict(),
+    }
+    for name, g in [("dev_all", dev)] + [(s, dev[dev["split"] == s]) for s in ("train", "val")]:
+        tr_g = g[g["node_truncated"]]
+        summary[name] = {
+            "n": int(len(g)),
+            "graph_valid": int(g["graph_valid"].sum()),
+            "node_truncated": round(float(g["node_truncated"].mean()), 4) if len(g) else 0.0,
+            "d3_raw_mean": round(float(g["d3_raw"].mean()), 4) if len(g) else 0.0,
+            "d3_extract_mean": round(float(g["d3_extract"].dropna().mean()), 4)
+            if g["d3_extract"].notna().any()
+            else None,
+            "d3_convert_mean": round(float(g["d3_convert"].dropna().mean()), 4)
+            if g["d3_convert"].notna().any()
+            else None,
+            "d4_mean": round(float(g["d4"].mean()), 4) if len(g) else 0.0,
+            "d4_critical_mean_applicable": round(float(g["d4_critical"].dropna().mean()), 4)
+            if g["d4_critical"].notna().any()
+            else None,
+            "d3_convert_mean_truncated": round(float(tr_g["d3_convert"].dropna().mean()), 4)
+            if len(tr_g) and tr_g["d3_convert"].notna().any()
+            else None,
+            "d4_critical_mean_truncated": round(float(tr_g["d4_critical"].dropna().mean()), 4)
+            if len(tr_g) and tr_g["d4_critical"].notna().any()
+            else None,
+        }
+    vul_dev = dev[dev["label"] == 1]
+    non_vul_dev = dev[dev["label"] == 0]
+    summary["vul_vs_nonvul_dev"] = {
+        "vul_node_truncated": round(float(vul_dev["node_truncated"].mean()), 4) if len(vul_dev) else None,
+        "non_vul_node_truncated": round(float(non_vul_dev["node_truncated"].mean()), 4) if len(non_vul_dev) else None,
+        "vul_d3_extract": round(float(vul_dev["d3_extract"].dropna().mean()), 4)
+        if vul_dev["d3_extract"].notna().any()
+        else None,
+        "non_vul_d3_extract": round(float(non_vul_dev["d3_extract"].dropna().mean()), 4)
+        if non_vul_dev["d3_extract"].notna().any()
+        else None,
+        "vul_d3_convert": round(float(vul_dev["d3_convert"].dropna().mean()), 4)
+        if vul_dev["d3_convert"].notna().any()
+        else None,
+        "non_vul_d3_convert": round(float(non_vul_dev["d3_convert"].dropna().mean()), 4)
+        if non_vul_dev["d3_convert"].notna().any()
+        else None,
+        "vul_d4_critical": round(float(vul_dev["d4_critical"].dropna().mean()), 4)
+        if vul_dev["d4_critical"].notna().any()
+        else None,
+        "non_vul_d4_critical": round(float(non_vul_dev["d4_critical"].dropna().mean()), 4)
+        if non_vul_dev["d4_critical"].notna().any()
+        else None,
+    }
+    return summary
 
 
 if __name__ == "__main__":

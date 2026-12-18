@@ -2,14 +2,28 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
+import sys
 from pathlib import Path
 
-from evidencetrust.utils.cache import sha256_file
+import pandas as pd
+
+from evidencetrust.utils.cache import (
+    CACHE_FINGERPRINT_PACKAGES,
+    PROVENANCE_PACKAGES,
+    collect_package_versions,
+    hash_source_files,
+    is_cache_valid,
+    sha256_file,
+    write_cache_manifest,
+)
+from evidencetrust.utils.config import load_config
 from evidencetrust.utils.provenance import (
     PROVENANCE_SCHEMA_VERSION,
     build_provenance_record,
     capture_git_state,
+    collect_runtime_device,
     hash_artifact_ref,
     is_valid_sha256,
     read_json_provenance,
@@ -157,3 +171,162 @@ def test_no_premature_mlflow_imports_in_src_or_scripts():
                 elif isinstance(node, ast.ImportFrom):
                     mod = node.module or ""
                     assert not mod.startswith("mlflow"), f"Unexpected mlflow from-import in {py}"
+
+
+def test_cache_fingerprint_packages_unchanged_and_frozen_caches_remain_valid(tmp_path):
+    assert CACHE_FINGERPRINT_PACKAGES == ("tree-sitter", "tree-sitter-java", "transformers", "pandas")
+    default_env = collect_package_versions()
+    assert tuple(default_env.keys()) == CACHE_FINGERPRINT_PACKAGES
+
+    # Synthetic 4-package cache manifest remains valid under default collect_package_versions()
+    cache_file = tmp_path / "sample.parquet"
+    cache_file.write_bytes(b"frozen-cache-bytes")
+    write_cache_manifest(
+        cache_file,
+        data_hash="datahash",
+        config_params={"max_tokens": 510},
+        tokenizer_or_schema="schema_v1",
+        code_hash="codehash",
+        env_versions=default_env,
+    )
+    ok_syn, reason_syn = is_cache_valid(
+        cache_file,
+        data_hash="datahash",
+        config_params={"max_tokens": 510},
+        tokenizer_or_schema="schema_v1",
+        code_hash="codehash",
+        env_versions=collect_package_versions(),
+        verify_artifact_checksum=True,
+    )
+    assert ok_syn, f"Synthetic cache unexpectedly invalidated: {reason_syn}"
+
+    # Verify live frozen caches remain valid (checks SHA-256 + manifest only; never loads test rows)
+    cfg = load_config(ROOT / "configs" / "data.yaml")
+    P = cfg["abs"]
+    clean_p = Path(P["clean"])
+    sem_p = Path(P["semantic_inputs"])
+    str_p = Path(P["structural_inputs"])
+    if clean_p.is_file() and sem_p.is_file() and str_p.is_file():
+        clean_sha = sha256_file(clean_p)
+        sem_code_hash = hash_source_files([
+            ROOT / "src" / "evidencetrust" / "diagnostics" / "java_ast.py",
+            ROOT / "src" / "evidencetrust" / "diagnostics" / "semantic.py",
+            ROOT / "src" / "evidencetrust" / "semantic" / "tokenize.py",
+        ])
+        str_code_hash = hash_source_files([
+            ROOT / "src" / "evidencetrust" / "diagnostics" / "java_ast.py",
+            ROOT / "src" / "evidencetrust" / "diagnostics" / "structural.py",
+            ROOT / "src" / "evidencetrust" / "structural" / "cpg.py",
+        ])
+        ok_sem, r_sem = is_cache_valid(
+            sem_p,
+            data_hash=clean_sha,
+            config_params={"max_tokens": int(cfg["semantic"]["max_tokens"])},
+            tokenizer_or_schema=f"{cfg['semantic']['model']}|d1_d2_ast_v2.1_legacy_sep",
+            code_hash=sem_code_hash,
+            env_versions=collect_package_versions(),
+            verify_artifact_checksum=True,
+        )
+        ok_str, r_str = is_cache_valid(
+            str_p,
+            data_hash=clean_sha,
+            config_params={"max_nodes": int(cfg["structural"]["max_nodes"])},
+            tokenizer_or_schema="joern_javasrc2cpg_5rel|d3_d4_col_span_v2.1",
+            code_hash=str_code_hash,
+            env_versions=collect_package_versions(),
+            verify_artifact_checksum=True,
+        )
+        assert ok_sem, f"Frozen semantic cache invalidated: {r_sem}"
+        assert ok_str, f"Frozen structural cache invalidated: {r_str}"
+
+
+def test_provenance_records_extended_packages_and_runtime_device(tmp_path):
+    prov = build_provenance_record(script="scripts/test_dummy.py", repo_root=ROOT, manifest_version="v2.0")
+    assert set(PROVENANCE_PACKAGES).issubset(set(prov["packages"].keys()))
+    for pkg in ("numpy", "scipy", "scikit-learn", "pyarrow", "torch"):
+        assert pkg in prov["packages"]
+    dev = collect_runtime_device()
+    assert prov["runtime_device"] == dev
+    assert {"torch_installed", "cuda_available", "cuda_version", "gpu_name"} == set(dev.keys())
+
+    # Backward compatibility: legacy 4-package provenance block without runtime_device still verifies
+    legacy_prov = json.loads(json.dumps(prov))
+    legacy_prov.pop("runtime_device", None)
+    legacy_prov["packages"] = collect_package_versions(CACHE_FINGERPRINT_PACKAGES)
+    ok, errs = verify_provenance_block(legacy_prov)
+    assert ok and not errs
+
+
+def _load_script_module(script_name: str):
+    path = ROOT / "scripts" / script_name
+    mod_name = f"_test_{path.stem}"
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_input_builder_summaries_exclude_locked_test_rows():
+    sem_mod = _load_script_module("build_semantic_inputs.py")
+    str_mod = _load_script_module("build_structural_inputs.py")
+
+    sem_dev = pd.DataFrame([
+        {
+            "split": "train", "label": 1, "truncated": True, "d1_raw": 0.5, "d1_legacy_regex": 0.6,
+            "d1": 0.55, "d1_sink_complete": 0.5, "d1_sink_state": "ok", "d2": 0.7,
+            "d2_defuse": 0.65, "d2_defuse_state": "ok", "n_omitted_sinks": 1,
+        },
+        {
+            "split": "val", "label": 0, "truncated": False, "d1_raw": 1.0, "d1_legacy_regex": 1.0,
+            "d1": 1.0, "d1_sink_complete": float("nan"), "d1_sink_state": "not_applicable", "d2": 1.0,
+            "d2_defuse": 1.0, "d2_defuse_state": "ok", "n_omitted_sinks": 0,
+        },
+    ])
+    sem_poisoned = pd.concat([
+        sem_dev,
+        pd.DataFrame([{
+            "split": "test", "label": 1, "truncated": True, "d1_raw": 0.0, "d1_legacy_regex": 0.0,
+            "d1": 0.0, "d1_sink_complete": 0.0, "d1_sink_state": "ok", "d2": 0.0,
+            "d2_defuse": 0.0, "d2_defuse_state": "ok", "n_omitted_sinks": 999,
+        }]),
+    ], ignore_index=True)
+
+    s_clean = sem_mod.summarize_semantic_diagnostics(sem_dev, runtime_seconds=1.0)
+    s_with_test = sem_mod.summarize_semantic_diagnostics(sem_poisoned, runtime_seconds=1.0)
+    assert "test" not in s_with_test and "all" not in s_with_test
+    assert s_with_test["summary_scope"] == "dev_only_test_excluded"
+    assert s_with_test["test_rows_excluded_from_summary"] == 1
+    assert s_with_test["dev_all"] == s_clean["dev_all"]
+    assert s_with_test["vul_vs_nonvul_dev"] == s_clean["vul_vs_nonvul_dev"]
+
+    str_dev = pd.DataFrame([
+        {
+            "split": "train", "label": 1, "graph_valid": True, "graph_state": "ok",
+            "d3_mapping_mode": "column_span", "node_truncated": True, "d3_raw": 0.7,
+            "d3_extract": 1.0, "d3_convert": 0.6, "d4": 0.8, "d4_critical": 0.5,
+        },
+        {
+            "split": "val", "label": 0, "graph_valid": True, "graph_state": "ok",
+            "d3_mapping_mode": "mixed_col_and_line", "node_truncated": False, "d3_raw": 1.0,
+            "d3_extract": 1.0, "d3_convert": 1.0, "d4": 1.0, "d4_critical": float("nan"),
+        },
+    ])
+    str_poisoned = pd.concat([
+        str_dev,
+        pd.DataFrame([{
+            "split": "test", "label": 1, "graph_valid": False, "graph_state": "missing_graph",
+            "d3_mapping_mode": "poisoned_mode", "node_truncated": True, "d3_raw": 0.0,
+            "d3_extract": 0.0, "d3_convert": 0.0, "d4": 0.0, "d4_critical": 0.0,
+        }]),
+    ], ignore_index=True)
+
+    g_clean = str_mod.summarize_structural_diagnostics(str_dev, max_nodes=128, runtime_seconds=1.0)
+    g_with_test = str_mod.summarize_structural_diagnostics(str_poisoned, max_nodes=128, runtime_seconds=1.0)
+    assert "test" not in g_with_test and "all" not in g_with_test
+    assert g_with_test["summary_scope"] == "dev_only_test_excluded"
+    assert g_with_test["test_rows_excluded_from_summary"] == 1
+    assert "poisoned_mode" not in g_with_test["d3_mapping_mode_counts_dev"]
+    assert g_with_test["dev_all"] == g_clean["dev_all"]
+    assert g_with_test["vul_vs_nonvul_dev"] == g_clean["vul_vs_nonvul_dev"]

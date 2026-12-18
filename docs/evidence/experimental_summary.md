@@ -20,10 +20,10 @@
 
 Both detectors were trained strictly on `base_train`, early-stopped on `select`, threshold-selected on `calibrate_tune`, and evaluated on held-out `pilot_assess` (`N = 1,523`, `85` vulnerable):
 
-- **CodeBERT Semantic Detector (`37.8 min` on T4):** Best epoch `1` (`select` PR-AUC = `0.2840`, `F1 = 0.3484`).
+- **CodeBERT Semantic Detector (`54.4 min` end-to-end on T4; `3264.01s` in `semantic_report.json`):** Best epoch `1` (`select` PR-AUC = `0.2840`, `F1 = 0.3484`).
   - `pilot_assess` All (`thr = 0.37`): `PR-AUC = 0.2573`, `ROC-AUC = 0.8207`, `MCC = 0.2674`, `F1 = 0.3011`, `Precision = 0.2165`, `Recall = 0.4941`, `Brier = 0.0735` (`TP=42, FP=152, TN=1286, FN=43`).
   - Non-truncated (`1,317`): `Brier = 0.0577` vs. Truncated (`206`): **`Brier = 0.1744`** (`3.02×` worse error under token truncation).
-- **Multi-Relational R-GCN Structural Detector (`2.2 min` on T4):** Best epoch `1` (`select` PR-AUC = `0.2203`, `select` ROC-AUC = `0.8393`, `F1 = 0.3213`).
+- **Multi-Relational R-GCN Structural Detector (`2.1 min` end-to-end on T4; `125.31s` in `structural_report.json`):** Best epoch `1` (`select` PR-AUC = `0.2203`, `select` ROC-AUC = `0.8393`, `F1 = 0.3213`).
   - `pilot_assess` All (raw `thr = 0.86`): `PR-AUC = 0.1716`, `ROC-AUC = 0.7773`, `MCC = 0.1106`, `F1 = 0.1111`, `Precision = 0.2609`, `Recall = 0.0706`, `Brier = 0.1838` (`TP=6, FP=17, TN=1421, FN=79`).
   - Non-truncated (`1,363`): `Brier = 0.1585` vs. Truncated (`160`): **`Brier = 0.3989`** (`2.52×` worse under graph bounding).
   - *Calibration finding:* R-GCN achieves strong discrimination (`ROC-AUC = 0.7773` on `pilot_assess`, `0.8393` on `select`), while `pos_weight = 15` shifts raw probabilities upward (`Brier = 0.1838`), motivating temperature calibration prior to fusion and selective review.

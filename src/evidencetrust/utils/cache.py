@@ -29,7 +29,27 @@ def hash_source_files(paths: Iterable[str | Path]) -> str:
     return h.hexdigest()
 
 
-def collect_package_versions(packages: Iterable[str] = ("tree-sitter", "tree-sitter-java", "transformers", "pandas")) -> dict[str, str]:
+# Frozen 4-package tuple used by input cache manifest fingerprints.
+# Do NOT alter this tuple without intentionally rebuilding frozen feature caches.
+CACHE_FINGERPRINT_PACKAGES: tuple[str, ...] = (
+    "tree-sitter",
+    "tree-sitter-java",
+    "transformers",
+    "pandas",
+)
+
+# Extended package tuple for provenance reports (never mixed into cache fingerprints).
+PROVENANCE_PACKAGES: tuple[str, ...] = (
+    *CACHE_FINGERPRINT_PACKAGES,
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "pyarrow",
+    "torch",
+)
+
+
+def collect_package_versions(packages: Iterable[str] = CACHE_FINGERPRINT_PACKAGES) -> dict[str, str]:
     out: dict[str, str] = {}
     for pkg in packages:
         try:

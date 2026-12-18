@@ -36,7 +36,7 @@ Prior to adding any external tracking server (such as MLflow), we audited Eviden
 Applying a structured 6-dimension semantic epistemic review (1–5 scale per dimension) to the current pre-Stage-6 EvidenceTrust repository yields an **honest, calibrated current stage assessment**.
 
 ### Overall Pre-Stage-6 Readiness Assessment
-- **Current Mean Score:** **3.33 / 5.00** (*Solid engineering and diagnostic foundation; NOT yet ready for paper submission until RQ1, RQ2 degradation, RQ3 fusion/selective review, and multi-seed variance experiments are executed.*)
+- **Current Mean Score:** **3.50 / 5.00** (*Solid engineering and diagnostic foundation; NOT yet ready for paper submission until RQ1, RQ2 degradation, RQ3 fusion/selective review, and multi-seed variance experiments are executed.*)
 - **Key Strengths:**
   1. Exceptional anti-leakage data engineering (`single-pass Java lexer`, `18` cross-CVE `code_after` families unified, `0` CVE/commit/code overlap, 4-way CVE-disjoint development roles, visible-input duplicate quarantine, and formal rejection of contaminated `v1` checkpoint).
   2. Independently verified `D1–D4` diagnostics (`0` state mismatches, `MAE ≤ 0.0035`, `Spearman = 1.0` across 20 stratified functions using a zero-import reference parser) with transparent construct-limitation logging (`3` `.getInstance()` sink false positives).

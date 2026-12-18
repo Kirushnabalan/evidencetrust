@@ -1,0 +1,61 @@
+session:
+  id: "2026-12-19_002"
+  timestamp: "2026-12-19T01:28"
+  summary: "Conducted independent pre-Stage-6 academic examiner and reproducibility readiness audit; issued CONDITIONAL GO for Stage 6 development experiments only (NO-GO for final publication claims or locked-test evaluation)."
+
+events_logged:
+  - type: audit
+    id: A01
+    provenance: ai-executed
+    summary: "Verified provenance_ledger.json and all 5 downstream provenance JSONs currently record working_tree_dirty=true on commit 44065b2 (20-24 dirty files); verify_provenance_block defaulted require_clean_git=False so audit passed mechanically without code-snapshot reproducibility."
+  - type: audit
+    id: A02
+    provenance: ai-executed
+    summary: "Verified timestamp discontinuity: semantic_inputs.parquet (15:37:01Z) and structural_inputs.parquet (15:38:37Z) were rebuilt after semantic_logits.parquet (15:11:38Z) and structural_logits.parquet (15:11:47Z) were produced on Colab, leaving input-tensor identity an assumption rather than a cryptographically verified fact."
+  - type: audit
+    id: A03
+    provenance: ai-executed
+    summary: "Identified CodeBERT operating-threshold instability on calibrate_tune (F1 0.3221 at thr=0.37 vs 0.3230 at thr=0.705 halves pilot_assess recall from 49.41% to 25.88%) and large cross-role R-GCN variance across 23-30 CVE roles (PR-AUC 0.1382-0.2203; ROC-AUC 0.6958-0.8393)."
+  - type: audit
+    id: A04
+    provenance: ai-executed
+    summary: "Detected aggregate locked-test summary printouts in scripts/build_semantic_inputs.py and scripts/build_structural_inputs.py (all-row vul_vs_nonvul and test-split diagnostic means), plus runtime discrepancy (37.8 min cited vs 54.4 min recorded in semantic_report.json) and mean-score arithmetic mismatch in research_integrity_audit.md (3.33 vs 3.50)."
+  - type: decision
+    id: N09
+    provenance: ai-suggested
+    summary: "Issued CONDITIONAL GO for Stage 6 development experiments contingent on committing clean Git snapshot, re-running provenance ledger with working_tree_dirty=false, and tightening Stage 6 pre-registration (untouched fusion_fit -> pilot_assess, threshold-free error targets, two-sided Holm-Bonferroni, 200-perm placebo, repo-cluster sensitivity bootstrap)."
+
+ai_actions:
+  - action: "Performed read-only forensic inspection of provenance ledger, frozen manifests, historical GPU reports, calibration tables, statistical evaluation plan, build scripts, and pytest suite without modifying datasets, manifests, code, or experimental outputs"
+    provenance: ai-executed
+    files_changed: []
+  - action: "Recorded independent examiner findings and updated Level 2 epistemic rigor report in ara/"
+    provenance: ai-executed
+    files_changed: ["ara/trace/sessions/2026-12-19_002.yaml", "ara/trace/sessions/session_index.yaml", "ara/staging/observations.yaml", "ara/level2_report.json"]
+
+claims_touched:
+  - id: C01
+    action: reviewed
+    provenance: ai-executed
+  - id: C02
+    action: reviewed
+    provenance: ai-executed
+  - id: C03
+    action: reviewed
+    provenance: ai-executed
+  - id: C04
+    action: reviewed
+    provenance: ai-executed
+  - id: C05
+    action: reviewed
+    provenance: ai-executed
+
+open_threads:
+  - "Commit uncommitted Stage 5 + provenance changes and re-run join/calibrate/audit/provenance scripts cleanly so working_tree_dirty=false before starting Stage 6."
+  - "Tighten Stage 6 pre-registration in docs/evidence/statistical_evaluation_plan.md (lock fusion_fit CV -> pilot_assess evaluation, include Brier/NLL threshold-free error targets, fix two-sided Holm-Bonferroni, increase placebo permutations from 50 to 200, add repository-cluster sensitivity bootstrap)."
+  - "Before Stage 7 or locked-test evaluation: re-run the 2 skipped PyTorch tests on Colab, verify Drive .pt hashes, sync Drive parquet inputs with split_manifest.json if needed, and run 3-5 R-GCN seeds."
+  - "Restrict vul_vs_nonvul diagnostic summary blocks in build_semantic_inputs.py and build_structural_inputs.py to development splits on any future rerun."
+
+ai_suggestions_pending:
+  - "Expand collect_package_versions() in src/evidencetrust/utils/cache.py to record numpy, scipy, scikit-learn, pyarrow, torch, and CUDA/GPU metadata."
+  - "Consider 5 R-GCN seeds (~11 min on T4) instead of 3 seeds for tighter t-distribution CIs, and explicitly scope fusion variance claims as conditional on the single frozen CodeBERT checkpoint unless 3 CodeBERT seeds are run."
