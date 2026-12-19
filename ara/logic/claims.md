@@ -27,11 +27,11 @@
 - **Dependencies**: [C01, C02]
 - **Tags**: RQ1, incremental-reliability, falsified-on-dev, negative-result
 
-## C04: D1–D4 respond monotonically to controlled equal-volume degradation and generalize to a held-out degradation family (RQ2)
-- **Statement**: Under equal-volume code-span and typed-edge perturbations on identical functions (`docs/evidence/degradation_plan.json`), `D1–D4` drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals (`Delta >= 0.10`, CVE-cluster 95% CI `> 0`, `p_Holm < 0.05` with strict volume parity), and retain monotonic responsiveness (`L0 > L1 > L2 > L3`, total drop `>= 0.15`, `Spearman rho <= -0.70`) under held-out unseen degradation families (`U1` header prepending, `U2` BFS-depth CPG pruning).
+## C04: D1–D4 respond monotonically to controlled equal-volume degradation and generalize to held-out degradation families on MegaVul-Java development cohorts (RQ2)
+- **Statement**: On MegaVul-Java development cohorts (`docs/evidence/degradation_plan.json`, `0` locked test rows), `D1–D4` drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals (`Delta >= 0.10`, CVE-cluster 95% CI `> 0`, `p_Holm < 0.05` at verified volume parity), decrease monotonically (`L0 > L1 > L2 > L3`, total drop `>= 0.15`, `Spearman rho <= -0.70`) under held-out unseen degradation families (`U1` header prepending, `U2` BFS-depth CPG pruning), and agree with blinded human annotation (`0` state mismatches, `MAE < 0.05`, `Spearman rho >= 0.90` where `n >= 6`). Passing criteria provides empirical support for diagnostic measurement validity rather than causal or universal proof.
 - **Status**: untested
-- **Provenance**: user
-- **Falsification criteria**: Paired within-function diagnostic drops fail `Delta >= 0.10` or CVE-cluster 95% CI includes `0` (`p_Holm >= 0.05`) at verified volume parity, or unseen degradation families fail strict monotonicity / `Spearman rho <= -0.70`. Independent manual measurement agreement (Pillar 2B) also remains untested until blinded human annotations are completed (`MAE < 0.05`, `0` mismatches, `rho >= 0.90`).
+- **Provenance**: user-revised
+- **Falsification criteria**: Evaluated via the pre-registered MECE precedence order (`UNSUPPORTED > INCONCLUSIVE > FULL_SUPPORT > PARTIAL_SUPPORT`) in `docs/evidence/degradation_plan.json`: `UNSUPPORTED` triggers if blinded human annotation (Pillar 2B) fails (`>0` state mismatches, `MAE >= 0.05`, or `rho < 0.90` on `n >= 6`) or `>= 3/4` sufficiently powered contrasts fail in Family 1 or Family 2; `INCONCLUSIVE` triggers next on sufficiency/power failure, pilot-replication conflict, or `< 3/4` passes while Pillar 2B is pending.
 - **Proof**: ["pre_registered: docs/evidence/degradation_plan.json", "pending: E05"]
 - **Dependencies**: [C02]
 - **Tags**: RQ2, degradation, robustness, pre-registered

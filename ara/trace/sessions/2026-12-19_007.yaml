@@ -1,0 +1,26 @@
+session:
+  id: "2026-12-19_007"
+  timestamp: "2026-12-19T21:54"
+  summary: "Applied final targeted RQ2 protocol v1.1 corrections on top of 5ee7a70: replaced double-coding/double-blind terminology with single-blind human annotation wording, made H2 outcome classes strictly MECE with explicit precedence (UNSUPPORTED > INCONCLUSIVE > FULL_SUPPORT > PARTIAL_SUPPORT), calibrated causal/proof language, and preserved all numeric thresholds and frozen artifacts."
+
+events_logged:
+  - type: decision
+    id: N12
+    provenance: user
+    summary: "Locked final RQ2 v1.1 protocol wording and strictly mutually exclusive, precedence-ordered H2 outcome classification (UNSUPPORTED > INCONCLUSIVE > FULL_SUPPORT > PARTIAL_SUPPORT) before starting E8 implementation."
+
+ai_actions:
+  - action: "Updated docs/evidence/degradation_plan.json (v1.1) and C04 in ara/logic/claims.md; verified MECE coverage across all 1,700 reachable outcome tuples and passed 19/19 verification tests."
+    provenance: ai-executed
+    files_changed: ["docs/evidence/degradation_plan.json", "ara/logic/claims.md"]
+
+claims_touched:
+  - id: C04
+    action: revised
+    provenance: user-revised
+
+open_threads:
+  - "User commits finalized docs/evidence/degradation_plan.json and ara/ files before executing E8."
+  - "Implement and run E8 controlled equal-volume & unseen degradation experiments and export the blinded MAN-01..MAN-20 human annotation worksheet."
+
+ai_suggestions_pending: []

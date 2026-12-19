@@ -1,6 +1,6 @@
 {
   "plan_version": "1.1",
-  "study": "RQ2 Diagnostic Validity — Blinded Manual Verification, Controlled Equal-Volume & Unseen Degradation Study (E8)",
+  "study": "RQ2 Diagnostic Validity — Blinded Human Annotation, Controlled Equal-Volume & Unseen Degradation Study (E8)",
   "status": "PRE_REGISTERED_NOT_YET_EXECUTED",
   "protocol_basis_git_commit": "83a564f",
   "manifest_version": "v2.0",
@@ -24,20 +24,20 @@
         "n": 1491,
         "cves": 27,
         "prior_usage": "Early-stopped CodeBERT/R-GCN; supplied 7/20 functions in audit_sample.csv.",
-        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded manual sample (strictly excluding audit_sample.csv UIDs)."
+        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded human annotation sample (strictly excluding audit_sample.csv UIDs)."
       },
       "calibrate_tune": {
         "n": 1508,
         "cves": 23,
         "prior_usage": "Fit Platt/Temperature calibrators and frozen operating thresholds; supplied 7/20 functions in audit_sample.csv.",
-        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded manual sample (strictly excluding audit_sample.csv UIDs)."
+        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded human annotation sample (strictly excluding audit_sample.csv UIDs)."
       },
       "fusion_fit": {
         "n": 1521,
         "cves": 29,
         "repos": 20,
         "prior_usage": "Supplied 6/20 functions in audit_sample.csv; fit RQ1 (E1-E7) risk models (zero D1-D4 formulas were modified or tuned using fusion_fit).",
-        "rq2_role": "Primary confirmatory E8 cohort after excluding all audit_sample.csv UIDs (6) and any fresh blinded manual sample UIDs."
+        "rq2_role": "Primary confirmatory E8 cohort after excluding all audit_sample.csv UIDs (6) and any fresh blinded human annotation sample UIDs."
       },
       "pilot_assess": {
         "n": 1523,
@@ -59,12 +59,14 @@
       "status": "COMPLETED_VERIFIED",
       "evidence": "docs/evidence/audit_metrics.csv (N=20 stratified functions in audit_sample.csv; 0 pilot_assess; 0 test; zero imports from evidencetrust.diagnostics/cpg/tokenize/tree_sitter; 0 state mismatches; MAE <= 0.0035; Spearman = 1.0).",
       "non_circularity_basis": "Standalone Java lexer/brace-depth parser verified by AST test (test_reference_verifier_has_zero_diagnostic_imports) with zero shared diagnostic code.",
-      "epistemic_scope": "Verifies algorithmic implementation fidelity against an independent parser; does NOT satisfy human manual annotation."
+      "epistemic_scope": "Assesses algorithmic implementation agreement against an independent parser on N=20 functions; provides software cross-verification only and does NOT constitute blinded human annotation or establish parser completeness."
     },
     "pillar_2b_blinded_human_manual_audit": {
       "status": "PENDING_HUMAN_ANNOTATION_NO_FABRICATION",
       "sample_size": 20,
       "sample_selection_and_blinding": {
+        "blinding_design": "single_blind_human_annotation",
+        "blinding_scope_note": "Blinded human annotation (single-blind): automated D1-D4 values, vulnerability labels, canonical UIDs, and split metadata are withheld from the human annotator during counting.",
         "disjoint_from_audit_sample_csv": true,
         "excluded_roles": ["base_train", "pilot_assess", "test"],
         "source_roles": ["select", "calibrate_tune"],
@@ -75,11 +77,11 @@
           "Store the packet-to-UID key separately outside docs/evidence/ in local artifacts/experiments/manual_audit_key.json so the annotator cannot accidentally view automated outputs during manual counting.",
           "Provide only raw Java source with 1-indexed line/column rulers, the exact tokenizer cutoff marker (<<< TOKEN 510 CUTOFF >>>), and raw Joern reference vs retained node/edge tables plus a fixed counting rubric."
         ],
-        "optional_inter_rater_check": "Recommended 5-function blind double-coding subset by a second annotator (peer or advisor) to report inter-annotator agreement if available."
+        "optional_inter_rater_check": "Recommended 5-function independently blinded human annotation subset by a second annotator (peer or advisor) to estimate inter-annotator agreement if available."
       },
       "sample_size_justification_and_limitations": {
-        "feasibility_justification": "Manual enumeration of every Java AST call, sensitive sink, lexical def-use pair, AST statement span, and 5-relation CPG edge list requires ~15-25 min/function (~5-8 hours for N=20), enabling careful error-free manual counting by one researcher.",
-        "statistical_precision": "20/20 exact state matches yields an exact Clopper-Pearson 95% lower confidence bound of 0.832; at measurement SD ~ 0.02, N=20 bounds MAE standard error to ~0.0045 (11x below the 0.05 pass mark).",
+        "feasibility_justification": "Manual enumeration of every Java AST call, sensitive sink, lexical def-use pair, AST statement span, and 5-relation CPG edge list requires ~15-25 min/function (~5-8 hours for N=20), enabling careful manual counting by one researcher (acknowledging human annotation error cannot be assumed to be zero).",
+        "statistical_precision": "20/20 exact state matches yields an exact Clopper-Pearson 95% lower confidence bound of 0.832; under an illustrative error SD of 0.02, N=20 corresponds to an approximate standard error of ~0.0045 (~11x below the 0.05 MAE threshold).",
         "explicit_limitations": [
           "N=20 can detect systematic discrepancies (>0.05 MAE) but cannot tightly bound rare (<5%) parser edge-case rates (addressed at scale by E8 on N=60-685 functions).",
           "Sparse applicability metrics (d1_sink_complete, d2_sink_defuse, d4_critical) have smaller applicable subsets (~8-12 of 20), yielding wider CIs than universal metrics.",
@@ -101,7 +103,7 @@
           "Equal-volume semantic contrasts preserve the exact same executable statements, token count, truncation flag, and d1_raw, flipping only statement placement relative to the fixed 510-token CodeBERT cutoff.",
           "Held-out unseen families U1 (realistic Java license/logging header prepending) and U2 (topological BFS hop-depth CPG pruning from METHOD entry) were never used in D1-D4 design or unit tests."
         ],
-        "residual_circularity_disclosure": "Equal-volume paired selection still uses AST/Joern annotations to distinguish critical vs benign spans/edges when constructing pairs; therefore Family 1 tests controlled construct specificity at fixed volume, while true external non-circularity rests jointly on Pillar 2B (blinded human audit), unseen U1/U2 degradations, and optional Colab E8-GPU detector-behavior shift."
+        "residual_circularity_disclosure": "Equal-volume paired selection still uses AST/Joern annotations to distinguish critical vs benign spans/edges when constructing pairs; therefore Family 1 evaluates controlled construct specificity at fixed volume, while external construct corroboration rests jointly on Pillar 2B (blinded human annotation), held-out unseen U1/U2 degradations, and optional Colab E8-GPU detector-behavior sensitivity checks (none of which establish causal vulnerability-detection effects or universal proof across all Java programs)."
       },
       "confirmatory_family_1_equal_volume_specificity": {
         "volume_parity_assertions": {
@@ -173,7 +175,7 @@
           {
             "id": "U2_structural_bfs_depth_pruning",
             "branch": "structural",
-            "mechanism": "Topological BFS-distance pruning from the METHOD entry node (distinct from sequential node-ID truncation), retaining 100%, 75%, 50%, and 25% of shallowest-hop CPG nodes; all retention ratios use the fixed L0 intact reference CPG denominator so 0 retained edges/statements scores 0.0 honestly.",
+            "mechanism": "Topological BFS-distance pruning from the METHOD entry node (distinct from sequential node-ID truncation), retaining 100%, 75%, 50%, and 25% of shallowest-hop CPG nodes; all retention ratios use the fixed L0 intact reference CPG denominator so 0 retained edges/statements directly yields 0.0.",
             "severity_levels": ["L0_100pct", "L1_75pct", "L2_50pct", "L3_25pct"],
             "confirmatory_diagnostics": ["d3_convert", "d4"],
             "exploratory_diagnostics": ["d3_sink_stmt", "d4_critical", "d4_overall_edge_share"],
@@ -197,31 +199,70 @@
     }
   },
   "scientific_justification_of_thresholds": {
-    "mae_lt_0_05": "On [0, 1] coverage ratios, MAE < 0.05 corresponds to at most 1 miscounted item out of 20 (~1/4 of typical 0.20-0.60 truncation drops), ensuring measurement noise cannot dominate representation loss.",
-    "zero_state_mismatches": "Applicability states (ok, not_applicable, invalid_graph, unknown_location) gate downstream masks; any state flip introduces structural missingness error, warranting zero tolerance on N=20.",
-    "manual_spearman_ge_0_90": "Standard strong rank-consistency threshold confirming manual and automated scores order functions equivalently (computed only when n >= 6 and variance > 0).",
+    "mae_lt_0_05": "On [0, 1] coverage ratios, MAE < 0.05 corresponds to at most 1 miscounted item out of 20 (~1/4 of typical 0.20-0.60 truncation drops), keeping measurement discrepancy substantially smaller than typical truncation-associated diagnostic changes.",
+    "zero_state_mismatches": "Applicability states (ok, not_applicable, invalid_graph, unknown_location) gate downstream masks; any state flip introduces structural missingness discrepancy, warranting zero tolerance on N=20.",
+    "manual_spearman_ge_0_90": "Conventional high rank-consistency criterion indicating strong monotonic agreement between blinded human and automated function orderings (computed only when n >= 6 and variance > 0).",
     "equal_volume_delta_ge_0_10": "A >=10 percentage-point drop separation at identical volume equals 2x the 0.05 measurement-error tolerance, preventing trivial but statistically nonzero shifts (~0.005) from passing.",
     "volume_parity_bounds": "BPE boundary merges can alter token counts by +/-1-2 tokens when reordering statements (<0.4% of 510 tokens, <=0.01 on d1_raw); graph node and edge counts are exact integers so 0 difference is strictly enforced.",
-    "unseen_drop_ge_0_15_and_rho_le_neg_0_70": "Pushing +450 tokens (88% of CodeBERT's 510-token window) or pruning 75% of CPG nodes should induce >=3x the 0.05 MAE tolerance (>=0.15 drop); rho <= -0.70 across 4 ordered levels verifies strong negative rank monotonicity while tolerating realistic initial plateaus on very short methods.",
+    "unseen_drop_ge_0_15_and_rho_le_neg_0_70": "Pushing +450 tokens (88% of CodeBERT's 510-token window) or pruning 75% of CPG nodes is expected to produce an average diagnostic decrease of at least 3x the 0.05 MAE tolerance (>=0.15 drop); rho <= -0.70 across 4 ordered severity levels indicates strong negative rank monotonicity while tolerating realistic initial plateaus on very short methods.",
     "bootstrap_2000_two_sided_holm_0_05": "Matches the locked RQ1 statistical standard in docs/evidence/statistical_evaluation_plan.md for thesis-wide methodological consistency."
   },
   "edge_case_and_missingness_handling": {
-    "unavailable_or_not_applicable_measurements": "Never impute missing/not_applicable diagnostics as 0.0 or 1.0. Exclude from numeric mean/CI and report exact counts (`n_excluded_not_applicable`, `n_excluded_volume_parity_failed`, `n_excluded_state_transition`). Exception: under U2 BFS pruning, retention ratios use the fixed L0 reference CPG denominator so dropping all edges/statements honestly yields 0.0 rather than NaN.",
-    "constant_values_and_undefined_correlations": "When a function's 4-level trajectory has zero variance (e.g., all calls remain visible or all dropped simultaneously), Spearman correlation is undefined (NaN). Report `n_constant_trajectories` and `pct_constant` explicitly, compute `mean_spearman_nonconstant` on finite trajectories, AND report `mean_spearman_conservative_zero` treating constant trajectories as rho = 0.0. If >50% of trajectories are constant, mark that trajectory INCONCLUSIVE.",
+    "unavailable_or_not_applicable_measurements": "Never impute missing/not_applicable diagnostics as 0.0 or 1.0. Exclude from numeric mean/CI and report exact counts (`n_excluded_not_applicable`, `n_excluded_volume_parity_failed`, `n_excluded_state_transition`). Exception: under U2 BFS pruning, retention ratios use the fixed L0 reference CPG denominator so dropping all edges/statements directly yields 0.0 rather than NaN.",
+    "constant_values_and_undefined_correlations": "When a function's 4-level trajectory has zero variance (e.g., all calls remain visible or all dropped simultaneously), Spearman correlation is undefined (NaN). Report `n_constant_trajectories` and `pct_constant` explicitly, compute `mean_spearman_nonconstant` on finite trajectories, AND report `mean_spearman_conservative_zero` treating constant trajectories as rho = 0.0. If >50% of trajectories are constant, classify that contrast as UNDERPOWERED_OR_INVALID (routing to overall INCONCLUSIVE at Precedence 2 unless Precedence 1 UNSUPPORTED triggers).",
     "minimum_sample_and_cluster_sufficiency": {
       "confirmatory_min_pairs": 30,
       "confirmatory_min_cve_clusters": 10,
       "confirmatory_min_repo_clusters": 8,
       "max_parity_exclusion_rate": 0.50,
       "manual_min_applicable_for_spearman": 6,
-      "below_threshold_action": "Automatically classify the contrast as INCONCLUSIVE_UNDERPOWERED and report descriptive point estimates + CIs without declaring pass or fail."
+      "below_threshold_action": "Automatically classify the contrast as UNDERPOWERED_OR_INVALID and report descriptive point estimates + CIs without declaring contrast pass or fail (routing to overall INCONCLUSIVE at Precedence 2 unless Precedence 1 UNSUPPORTED triggers)."
     }
   },
   "preregistered_h2_outcome_classification": {
-    "FULL_SUPPORT": "All three pillars pass on primary cohort AND replicate directionally on pilot_assess (CVE 95% CI excluding 0 in expected direction): (1) Pillar 2B blinded human manual audit achieves 0 state mismatches, MAE < 0.05, and Spearman >= 0.90 on all strata with n >= 6; (2) Family 1 passes 4/4 equal-volume contrasts; (3) Family 2 passes 4/4 unseen degradation trajectories (including conservative Spearman check).",
-    "PARTIAL_SUPPORT": "No broad falsification across pillars, and either: (a) Pillar 2C passes >= 3/4 Family 1 and >= 3/4 Family 2 across both semantic and structural branches while Pillar 2B human manual annotation remains pending (explicitly tagged PARTIAL_SUPPORT_MANUAL_PENDING); OR (b) Pillar 2B passes and >= 2/4 contrasts pass in Family 1 or Family 2 while specific diagnostics fail (reported per-diagnostic with root cause).",
-    "INCONCLUSIVE": "One or more primary confirmatory contrasts fall below sufficiency floors (n_pairs < 30, n_cve_clusters < 10, >50% volume-parity exclusions, or >50% constant trajectories), OR primary fusion_fit and pilot_assess replication conflict in sign/significance without clean falsification.",
-    "UNSUPPORTED": "Sufficiently powered confirmatory evaluation fails on >= 3/4 contrasts in Family 1 or Family 2 (CVE CI includes 0, wrong direction, or below minimum effect size), OR blinded human manual audit (Pillar 2B) fails (MAE >= 0.05 or >0 state mismatches on core diagnostics)."
+    "evaluation_rule": "Evaluate outcome classes in strict precedence order (1 -> 2 -> 3 -> 4); the first satisfied class assigns the sole overall H2 classification, ensuring all four classes are mutually exclusive and collectively exhaustive (MECE).",
+    "precedence_order": [
+      "UNSUPPORTED",
+      "INCONCLUSIVE",
+      "FULL_SUPPORT",
+      "PARTIAL_SUPPORT"
+    ],
+    "epistemic_scope_note": "Outcome labels summarize empirical support for H2 under pre-registered criteria on MegaVul-Java development cohorts; passing criteria provides corroborating empirical evidence of diagnostic measurement validity rather than mathematical proof or causal evidence of downstream vulnerability-detection improvement.",
+    "atomic_predicates": {
+      "contrast_status": {
+        "UNDERPOWERED_OR_INVALID": "Primary fusion_fit contrast fails any sufficiency floor (n_pairs < 30, n_cve_clusters < 10, n_repo_clusters < 8, parity_exclusion_rate > 0.50, or for Family 2 pct_constant > 0.50).",
+        "PASS_PRIMARY": "Primary fusion_fit contrast satisfies all sufficiency floors AND passes every pre-registered Family 1 or Family 2 success criterion.",
+        "FAIL_PRIMARY": "Primary fusion_fit contrast satisfies all sufficiency floors AND fails one or more pre-registered Family 1 or Family 2 success criteria."
+      },
+      "pilot_replication_status": {
+        "REPLICATES_ON_PILOT": "pilot_assess satisfies sufficiency floors AND 2,000-iter CVE-cluster 95% CI excludes 0 in the expected direction (Family 1: ci95_lo > 0 for Delta_crit_minus_benign; Family 2: L0 > L3 with ci95_lo > 0 for L0 - L3 drop and mean_spearman_nonconstant < 0).",
+        "CONFLICTS_ON_PILOT": "Primary contrast is PASS_PRIMARY on fusion_fit, yet pilot_assess fails sufficiency floors OR fails directional CVE-cluster 95% CI replication."
+      },
+      "pillar_2b_status": {
+        "NOT_COMPLETED": "docs/evidence/manual_audit_completed.csv has not yet been completed via genuine blinded human annotation.",
+        "FAIL": "Completed blinded human annotation yields >0 state mismatches, OR MAE >= 0.05 on any audited core diagnostic, OR Spearman rho < 0.90 on any audited metric with n_applicable >= 6 and nonzero variance.",
+        "UNDERPOWERED": "Completed blinded human annotation triggers no FAIL condition, yet one or more audited core diagnostics have <6 applicable functions or zero variance preventing rank-consistency evaluation.",
+        "PASS": "Completed blinded human annotation achieves 0 state mismatches, MAE < 0.05 across all audited diagnostics, AND Spearman rho >= 0.90 on every audited metric with n_applicable >= 6 and nonzero variance."
+      }
+    },
+    "classifications": {
+      "UNSUPPORTED": {
+        "precedence": 1,
+        "condition": "Pillar 2B status is FAIL, OR Family 1 has n_fail_primary >= 3 (at least 3/4 sufficiently powered equal-volume contrasts fail), OR Family 2 has n_fail_primary >= 3 (at least 3/4 sufficiently powered unseen-degradation trajectories fail)."
+      },
+      "INCONCLUSIVE": {
+        "precedence": 2,
+        "condition": "Precedence 1 (UNSUPPORTED) is false, AND at least one of the following holds: (a) any primary confirmatory contrast in Family 1 or Family 2 is UNDERPOWERED_OR_INVALID; (b) Pillar 2B status is UNDERPOWERED; (c) any PASS_PRIMARY contrast has CONFLICTS_ON_PILOT; or (d) Pillar 2B status is NOT_COMPLETED AND (Family 1 n_pass_primary < 3 OR Family 2 n_pass_primary < 3)."
+      },
+      "FULL_SUPPORT": {
+        "precedence": 3,
+        "condition": "Precedences 1-2 are false, AND Pillar 2A is PASS (already verified), AND Pillar 2B status is PASS, AND Family 1 achieves 4/4 PASS_PRIMARY with 4/4 REPLICATES_ON_PILOT, AND Family 2 achieves 4/4 PASS_PRIMARY with 4/4 REPLICATES_ON_PILOT."
+      },
+      "PARTIAL_SUPPORT": {
+        "precedence": 4,
+        "condition": "Precedences 1-3 are false (guaranteeing 0 underpowered contrasts, 0 pilot-replication conflicts on passing contrasts, Pillar 2B in {NOT_COMPLETED, PASS}, and n_pass_primary >= 2 in both Family 1 and Family 2). Partitioned into two mutually exclusive sub-classifications: (4a) PARTIAL_SUPPORT_MANUAL_PENDING when Pillar 2B is NOT_COMPLETED with Family 1 n_pass_primary >= 3 and Family 2 n_pass_primary >= 3 (all passing contrasts replicated on pilot_assess; explicitly provisional until blinded human annotation completes); OR (4b) PARTIAL_SUPPORT_DIAGNOSTIC_SPECIFIC when Pillar 2B is PASS with Family 1 n_pass_primary >= 2 and Family 2 n_pass_primary >= 2 and at least one family < 4/4 (all passing contrasts replicated on pilot_assess; failing diagnostics reported individually with root-cause analysis)."
+      }
+    }
   },
   "statistical_inference": {
     "seed": 42,
