@@ -1,0 +1,43 @@
+session:
+  id: "2026-12-19_005"
+  timestamp: "2026-12-19T17:02"
+  summary: "Resolved all 3 Bugbot-verified bugs in src/evidencetrust/fusion/reliability.py, re-ran full pre-registered RQ1 study (--n-jobs 1, n_boot=2000, n_perm=200, 3042.45s), regenerated 3 publication figures, verified before/after consistency (0/16 confirmatory cells passed; 0/16 pilot_assess confirmatory contrasts changed; nonlinear fusion_fit_oof leakage bias eliminated), and prepared RQ2 (E8 controlled equal-volume & unseen degradation) methodology readiness review."
+
+events_logged:
+  - type: bugfix
+    id: B01
+    provenance: ai-executed
+    summary: "Eliminated outer-fold hyperparameter leakage and nested-vs-fixed asymmetry in nonlinear E6 placebo by locking E3's strictly leak-free per-fold outer_params and transfer_param symmetrically across E3, E4, E5, E7, and all 200 E6 permutations."
+  - type: bugfix
+    id: B02
+    provenance: ai-executed
+    summary: "Mapped REVISED_DIAG_MASK_MAP['n_omitted_sinks'] = 'd1_sink_ok' so E6 placebo permutes n_omitted_sinks strictly within applicable sink rows and keeps non-applicable rows at 0."
+  - type: bugfix
+    id: B03
+    provenance: ai-executed
+    summary: "Added scikit-learn StandardScaler floating-point zero-variance tolerance (10 * eps) in _ridge_prepare_train_val() to prevent division by ~5.55e-17 on constant non-dyadic float columns."
+  - type: verification
+    id: V02
+    provenance: ai-executed
+    summary: "Before-vs-after RQ1 refresh verified 0/16 confirmatory cells passed (conclusion unchanged), 0/16 pilot_assess confirmatory E5-vs-E3/E4 contrasts changed, and nonlinear fusion_fit_oof placebo bias eliminated (e.g., structural brier_err E6 p=0.010 -> 0.448; structural y_fn E6 p=0.005 -> 0.318)."
+
+ai_actions:
+  - action: "Fixed all 3 Bugbot bugs and added 3 targeted regression tests"
+    provenance: ai-executed
+    files_changed: ["src/evidencetrust/fusion/reliability.py", "scripts/run_reliability_study.py", "tests/test_reliability_study.py"]
+  - action: "Re-ran bug-fixed pre-registered RQ1 study (--n-jobs 1) and regenerated all 3 publication figures"
+    provenance: ai-executed
+    files_changed: ["docs/evidence/reliability_study_metrics.csv", "docs/evidence/reliability_study_comparisons.csv", "docs/evidence/reliability_study_placebo.csv", "docs/evidence/reliability_study_summary.json", "figures/fig_reliability_tier_progression.pdf", "figures/fig_reliability_tier_progression.png", "figures/fig_reliability_confirmatory_deltas.pdf", "figures/fig_reliability_confirmatory_deltas.png", "figures/fig_reliability_ablation_placebo.pdf", "figures/fig_reliability_ablation_placebo.png"]
+
+claims_touched:
+  - id: C03
+    action: re_verified_refuted_on_dev_pilot
+    provenance: ai-executed
+
+open_threads:
+  - "User commits bug-fixed RQ1 refresh cleanly to GitHub."
+  - "User reviews RQ2 (E8 controlled equal-volume & unseen degradation) methodology readiness assessment and approves freezing docs/evidence/degradation_plan.json before executing RQ2."
+  - "Before multimodal fusion claims / locked test: complete Colab PyTorch run (full pytest passing, Drive .pt hashes, 5-seed R-GCN)."
+
+ai_suggestions_pending:
+  - "Proceed to freeze docs/evidence/degradation_plan.json once RQ2 readiness design decisions are confirmed."

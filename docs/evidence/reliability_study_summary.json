@@ -2,7 +2,7 @@
   "study": "Controlled Incremental Reliability Study (RQ1)",
   "protocol_reference": "docs/evidence/statistical_evaluation_plan.md",
   "manifest_version": "v2.0",
-  "runtime_seconds": 5255.39,
+  "runtime_seconds": 3042.45,
   "test_rows_used": 0,
   "excluded_dev_roles": [
     "base_train",
@@ -41,29 +41,22 @@
   },
   "provenance": {
     "schema_version": "1.0",
-    "recorded_at_utc": "2026-12-19T07:49:53Z",
+    "recorded_at_utc": "2026-12-19T11:28:11Z",
     "script": "scripts/run_reliability_study.py",
     "git": {
       "git_available": true,
-      "commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
-      "commit_short": "f2b4e35",
+      "commit_sha": "bb884f18c3ca69232500973608f22f97e9862b47",
+      "commit_short": "bb884f1",
       "branch": "main",
       "working_tree_dirty": true,
-      "dirty_files_count": 13,
+      "dirty_files_count": 6,
       "dirty_files_sample": [
-        "M docs/evidence/diagnostic_audit_manifest.json",
-        " M docs/evidence/provenance_ledger.json",
-        " M docs/evidence/semantic_calibrator.json",
-        " M docs/evidence/structural_calibrator.json",
-        " M docs/evidence/thresholds.json",
-        " M src/evidencetrust/fusion/__init__.py",
-        "?? docs/evidence/reliability_study_comparisons.csv",
-        "?? docs/evidence/reliability_study_metrics.csv",
-        "?? docs/evidence/reliability_study_placebo.csv",
-        "?? figures/",
-        "?? scripts/run_reliability_study.py",
-        "?? src/evidencetrust/fusion/reliability.py",
-        "?? tests/test_reliability_study.py"
+        "M docs/evidence/reliability_study_comparisons.csv",
+        " M docs/evidence/reliability_study_metrics.csv",
+        " M docs/evidence/reliability_study_placebo.csv",
+        " M scripts/run_reliability_study.py",
+        " M src/evidencetrust/fusion/reliability.py",
+        " M tests/test_reliability_study.py"
       ]
     },
     "manifest_version": "v2.0",
@@ -150,24 +143,24 @@
         "name": "reliability_study_metrics.csv",
         "role": "output",
         "exists": true,
-        "bytes": 83370,
-        "sha256": "204ec388eb720d8ead3554504007c93cb4688ab5b33bbb5ce9f315d65d1d8fae",
+        "bytes": 83362,
+        "sha256": "bd1dd13e44005bf60ef1cc0119fbdba0439161fb5b6a35c040ac5bc6baca17fe",
         "status": "verified_on_disk"
       },
       "reliability_study_comparisons_csv": {
         "name": "reliability_study_comparisons.csv",
         "role": "output",
         "exists": true,
-        "bytes": 115223,
-        "sha256": "b286b1aff63ef6d4ccd1fce7935f7e9fa6229c23e86fce3db65b18d80d925b28",
+        "bytes": 115136,
+        "sha256": "87bb1b1f3e2deef2fa2d870c287104bbf9fc57b98b4582dfa3617eaba505efb3",
         "status": "verified_on_disk"
       },
       "reliability_study_placebo_csv": {
         "name": "reliability_study_placebo.csv",
         "role": "output",
         "exists": true,
-        "bytes": 5540,
-        "sha256": "0009cebed5f0dff3faa495c4ed254bee67ddd8392be9028ef49ce3e8a2ed0c87",
+        "bytes": 5532,
+        "sha256": "5fe7372609e2eb4170c19d5aa6c1d80d16884e1c3030f088b7b080fd8e50645d",
         "status": "verified_on_disk"
       }
     }

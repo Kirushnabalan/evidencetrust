@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -62,11 +64,11 @@ REVISED_DIAG_COLS: tuple[str, ...] = (
     *REVISED_D4_COLS,
 )
 
-# Maps each revised diagnostic to its applicability mask column (None means always applicable on valid dev rows).
+# Maps each revised diagnostic to its applicability mask column.
 REVISED_DIAG_MASK_MAP: dict[str, str | None] = {
     "d1_call_complete": "d1_call_ok",
     "d1_sink_complete": "d1_sink_ok",
-    "n_omitted_sinks": None,
+    "n_omitted_sinks": "d1_sink_ok",
     "d2_defuse": "d2_defuse_ok",
     "d2_sink_defuse": "d2_sink_defuse_ok",
     "d3_extract": "d3_stmt_ok",
@@ -408,8 +410,13 @@ def _ridge_prepare_train_val(X_tr: np.ndarray, X_va: np.ndarray) -> tuple[np.nda
     Xt = np.where(np.isfinite(X_tr), X_tr, means)
     Xv = np.where(np.isfinite(X_va), X_va, means)
     stds = np.std(Xt, axis=0)
-    stds = np.where(stds > 0.0, stds, 1.0)
-    return (Xt - means) / stds, (Xv - means) / stds
+    # Match sklearn StandardScaler._handle_zeros_in_scale floating-point tolerance on constant columns
+    scale_tol = 10.0 * np.finfo(np.float64).eps
+    constant_mask = stds <= scale_tol * np.maximum(1.0, np.abs(means))
+    stds_safe = np.where(constant_mask, 1.0, stds)
+    Xt_scaled = np.where(constant_mask, 0.0, (Xt - means) / stds_safe)
+    Xv_scaled = (Xv - means) / stds_safe
+    return Xt_scaled, Xv_scaled
 
 
 def _ridge_fit_predict_grid(
@@ -466,6 +473,26 @@ def select_best_param_cve_cv(
             if sc > best_score:
                 best_score = sc
                 best_param = a
+        return best_param
+
+    # Fast exact path for linear LogisticRegression: pre-impute & pre-scale each fold once
+    if family == "linear" and kind == "binary":
+        cs = [float(c) for c in grid]
+        oofs = {c: np.empty(len(y), dtype=np.float64) for c in cs}
+        for tr_i, va_i in folds:
+            Xt, Xv = _ridge_prepare_train_val(X[tr_i], X[va_i])
+            y_tr = y[tr_i]
+            for c in cs:
+                clf = LogisticRegression(C=c, max_iter=1000, solver="lbfgs", random_state=seed)
+                clf.fit(Xt, y_tr)
+                oofs[c][va_i] = _predict_score(clf, Xv, kind)
+        best_param = cs[0]
+        best_score = -math.inf
+        for c in cs:
+            sc = _selection_score(y, oofs[c], kind)
+            if sc > best_score:
+                best_score = sc
+                best_param = c
         return best_param
 
     best_param = grid[0]
@@ -531,20 +558,32 @@ def evaluate_tier_cv_and_transfer(
     kind: str,
     outer_folds: Sequence[tuple[np.ndarray, np.ndarray]],
     fixed_param: Any | None = None,
+    fixed_outer_params: Sequence[Any] | None = None,
+    fixed_transfer_param: Any | None = None,
     seed: int = SEED_DEFAULT,
 ) -> dict[str, Any]:
-    """Run nested CVE-grouped OOF evaluation on `fusion_fit` and single-shot transfer to `pilot_assess`."""
+    """Run nested CVE-grouped OOF evaluation on `fusion_fit` and single-shot transfer to `pilot_assess`.
+
+    When `fixed_outer_params` (length == `len(outer_folds)`) and `fixed_transfer_param` are supplied
+    (e.g., frozen from the D1-D4-free `E3` baseline), every outer fold uses its own leak-free
+    inner-CV parameter strictly fit inside `tr_i`, preserving zero outer-fold leakage and exact
+    exchangeability across `E3`, `E4`, `E5`, `E7`, and all `E6` permutations.
+    """
+    if fixed_outer_params is not None and len(fixed_outer_params) != len(outer_folds):
+        raise ValueError("fixed_outer_params length must match outer_folds length")
+
     oof_pred = np.empty(len(y_fit), dtype=np.float64)
     outer_params: list[Any] = []
-    for tr_i, va_i in outer_folds:
-        param = (
-            fixed_param
-            if fixed_param is not None
-            else select_best_param_cve_cv(
+    for fold_idx, (tr_i, va_i) in enumerate(outer_folds):
+        if fixed_outer_params is not None:
+            param = fixed_outer_params[fold_idx]
+        elif fixed_param is not None:
+            param = fixed_param
+        else:
+            param = select_best_param_cve_cv(
                 X_fit[tr_i], y_fit[tr_i], labels_fit[tr_i], cves_fit[tr_i],
                 family=family, kind=kind, n_splits=3, seed=seed,
             )
-        )
         outer_params.append(param)
         if family == "linear" and kind == "continuous":
             oof_pred[va_i] = _ridge_fit_predict_grid(X_fit[tr_i], y_fit[tr_i], X_fit[va_i], [float(param)])[float(param)]
@@ -553,14 +592,15 @@ def evaluate_tier_cv_and_transfer(
             est.fit(X_fit[tr_i], y_fit[tr_i])
             oof_pred[va_i] = _predict_score(est, X_fit[va_i], kind)
 
-    transfer_param = (
-        fixed_param
-        if fixed_param is not None
-        else select_best_param_cve_cv(
+    if fixed_transfer_param is not None:
+        transfer_param = fixed_transfer_param
+    elif fixed_param is not None:
+        transfer_param = fixed_param
+    else:
+        transfer_param = select_best_param_cve_cv(
             X_fit, y_fit, labels_fit, cves_fit,
             family=family, kind=kind, n_splits=5, seed=seed,
         )
-    )
     if family == "linear" and kind == "continuous":
         assess_pred = _ridge_fit_predict_grid(X_fit, y_fit, X_assess, [float(transfer_param)])[float(transfer_param)]
     else:
@@ -609,6 +649,45 @@ def permute_revised_diagnostics_within_applicable(
     return sub.to_numpy(dtype=np.float64)
 
 
+def _init_placebo_worker(omp_threads: int) -> None:
+    os.environ["OMP_NUM_THREADS"] = str(omp_threads)
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+
+
+def _run_single_placebo_perm(task: tuple[Any, ...]) -> tuple[float, float]:
+    (
+        perm_seed,
+        feat_fit,
+        y_fit,
+        labels_fit,
+        cves_fit,
+        feat_assess,
+        y_assess,
+        e5_cols,
+        family,
+        kind,
+        primary_metric,
+        outer_folds,
+        fixed_outer_params,
+        fixed_transfer_param,
+        model_seed,
+    ) = task
+    rng = np.random.default_rng(perm_seed)
+    X_fit_perm = permute_revised_diagnostics_within_applicable(feat_fit, e5_cols, rng)
+    X_ass_perm = permute_revised_diagnostics_within_applicable(feat_assess, e5_cols, rng)
+    res_k = evaluate_tier_cv_and_transfer(
+        X_fit_perm, y_fit, labels_fit, cves_fit,
+        X_ass_perm, y_assess,
+        family=family, kind=kind,
+        outer_folds=outer_folds,
+        fixed_outer_params=fixed_outer_params,
+        fixed_transfer_param=fixed_transfer_param,
+        seed=model_seed,
+    )
+    return float(res_k["oof_metrics"][primary_metric]), float(res_k["assess_metrics"][primary_metric])
+
+
 def run_placebo_permutations(
     feat_fit: pd.DataFrame,
     y_fit: np.ndarray,
@@ -625,30 +704,47 @@ def run_placebo_permutations(
     outer_folds: Sequence[tuple[np.ndarray, np.ndarray]],
     n_permutations: int = 200,
     seed: int = SEED_DEFAULT,
+    n_jobs: int = 1,
+    fixed_outer_params: Sequence[Any] | None = None,
+    fixed_transfer_param: Any | None = None,
 ) -> dict[str, Any]:
-    """Run capacity-matched E6 shuffled-diagnostic placebo (N=200 permutations) with locked two-sided p-value."""
-    rng = np.random.default_rng(seed)
-    top10_cutoff = e5_res.get("top10_cutoff")
-
-    # Use E5's CV-selected capacity for nonlinear (exact capacity match, tractable runtime);
-    # for linear, run full inner CV selection on every permutation for zero selection asymmetry.
-    use_fixed = e5_res["transfer_param"] if family == "nonlinear" else None
-
-    oof_scores = np.empty(n_permutations, dtype=np.float64)
-    assess_scores = np.empty(n_permutations, dtype=np.float64)
-    for k in range(n_permutations):
-        X_fit_perm = permute_revised_diagnostics_within_applicable(feat_fit, e5_cols, rng)
-        X_ass_perm = permute_revised_diagnostics_within_applicable(feat_assess, e5_cols, rng)
-        res_k = evaluate_tier_cv_and_transfer(
-            X_fit_perm, y_fit, labels_fit, cves_fit,
-            X_ass_perm, y_assess,
-            family=family, kind=kind,
-            outer_folds=outer_folds,
-            fixed_param=use_fixed,
-            seed=seed,
+    """Run fully symmetric capacity-matched E6 shuffled-diagnostic placebo (N=200 perms) with locked two-sided p-value."""
+    child_seeds = np.random.SeedSequence(seed).spawn(n_permutations)
+    tasks = [
+        (
+            child_seeds[k],
+            feat_fit,
+            y_fit,
+            labels_fit,
+            cves_fit,
+            feat_assess,
+            y_assess,
+            tuple(e5_cols),
+            family,
+            kind,
+            primary_metric,
+            tuple(outer_folds),
+            tuple(fixed_outer_params) if fixed_outer_params is not None else None,
+            fixed_transfer_param,
+            seed,
         )
-        oof_scores[k] = res_k["oof_metrics"][primary_metric]
-        assess_scores[k] = res_k["assess_metrics"][primary_metric]
+        for k in range(n_permutations)
+    ]
+
+    workers = max(1, min(int(n_jobs), n_permutations))
+    if workers > 1:
+        omp_per_worker = max(1, (os.cpu_count() or 2) // workers)
+        with ProcessPoolExecutor(
+            max_workers=workers,
+            initializer=_init_placebo_worker,
+            initargs=(omp_per_worker,),
+        ) as ex:
+            results = list(ex.map(_run_single_placebo_perm, tasks))
+    else:
+        results = [_run_single_placebo_perm(t) for t in tasks]
+
+    oof_scores = np.array([r[0] for r in results], dtype=np.float64)
+    assess_scores = np.array([r[1] for r in results], dtype=np.float64)
 
     def _summarize(obs: float, perms: np.ndarray) -> dict[str, float]:
         mean_p = float(np.mean(perms))

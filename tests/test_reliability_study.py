@@ -7,16 +7,26 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
 from evidencetrust.fusion.reliability import (
     APPLICABILITY_MASK_COLS,
     LEGACY_DIAG_COLS,
     REVISED_DIAG_COLS,
+    REVISED_DIAG_MASK_MAP,
+    _ridge_fit_predict_grid,
     build_error_targets,
     build_feature_frame,
+    evaluate_tier_cv_and_transfer,
     holm_bonferroni,
+    make_cve_folds,
     metric_callable,
     paired_cluster_bootstrap,
     permute_revised_diagnostics_within_applicable,
+    run_placebo_permutations,
 )
 from evidencetrust.utils.provenance import verify_provenance_block
 
@@ -115,9 +125,100 @@ def test_e6_placebo_permutes_only_applicable_diagnostics_and_preserves_e3_and_na
         p_valid = np.sort(p_col[~np.isnan(p_col)])
         assert np.allclose(o_valid, p_valid), f"Applicable value multiset altered for {col}"
 
+    # Regression check (Bug #2): n_omitted_sinks must stay 0 on d1_sink_ok == 0 rows
+    # and permute strictly within d1_sink_ok == 1 rows
+    assert REVISED_DIAG_MASK_MAP["n_omitted_sinks"] == "d1_sink_ok"
+    j_omitted = e5_cols.index("n_omitted_sinks")
+    sink_mask = feat["d1_sink_ok"].to_numpy() == 1.0
+    assert (orig[~sink_mask, j_omitted] == 0.0).all()
+    assert (perm[~sink_mask, j_omitted] == 0.0).all(), "Non-applicable sink rows received nonzero n_omitted_sinks"
+    assert np.array_equal(np.sort(orig[sink_mask, j_omitted]), np.sort(perm[sink_mask, j_omitted]))
+
     # At least one continuous revised diagnostic actually moved
     j_d1 = e5_cols.index("d1_call_complete")
     assert not np.allclose(orig[:, j_d1], perm[:, j_d1])
+
+
+def test_ridge_fast_path_matches_sklearn_on_constant_non_dyadic_float_column():
+    """Regression check (Bug #3): constant 0.3 training column must not explode validation predictions."""
+    rng = np.random.default_rng(11)
+    X_tr = np.column_stack([np.full(60, 0.3, dtype=np.float64), rng.normal(size=60)])
+    X_va = np.column_stack([np.full(20, 0.5, dtype=np.float64), rng.normal(size=20)])
+    y_tr = 0.5 + 0.25 * X_tr[:, 1] + rng.normal(0.0, 0.05, size=60)
+
+    fast_preds = _ridge_fit_predict_grid(X_tr, y_tr, X_va, [0.1, 10.0, 100.0])
+    for alpha in (0.1, 10.0, 100.0):
+        pipe = Pipeline([
+            ("impute", SimpleImputer(strategy="mean")),
+            ("scale", StandardScaler()),
+            ("model", Ridge(alpha=alpha)),
+        ])
+        pipe.fit(X_tr, y_tr)
+        sk_pred = pipe.predict(X_va)
+        assert np.allclose(fast_preds[alpha], sk_pred, atol=1e-11), f"Mismatch at alpha={alpha}"
+
+
+def test_nonlinear_placebo_is_symmetric_and_deterministic_across_workers():
+    """Regression check (Bug #1): nonlinear E5/E6 share E3's leak-free per-fold outer_params & transfer_param."""
+    df = _synthetic_reliability_df(120, seed=19)
+    fit_df = df[df["dev_role"] == "fusion_fit"].reset_index(drop=True)
+    ass_df = df[df["dev_role"] == "pilot_assess"].reset_index(drop=True)
+    feat_fit, tiers = build_feature_frame(fit_df, branch="semantic")
+    feat_ass, _ = build_feature_frame(ass_df, branch="semantic")
+    e3_cols = tiers["E3"]
+    e5_cols = tiers["E5"]
+
+    y_fit = (fit_df["prob_sem_cal"].to_numpy() - fit_df["label"].to_numpy()) ** 2
+    y_ass = (ass_df["prob_sem_cal"].to_numpy() - ass_df["label"].to_numpy()) ** 2
+    folds = make_cve_folds(fit_df["label"].to_numpy(), fit_df["cve_id"].to_numpy(), n_splits=3)
+
+    e3_res = evaluate_tier_cv_and_transfer(
+        feat_fit.loc[:, list(e3_cols)].to_numpy(dtype=np.float64),
+        y_fit,
+        fit_df["label"].to_numpy(),
+        fit_df["cve_id"].to_numpy(),
+        feat_ass.loc[:, list(e3_cols)].to_numpy(dtype=np.float64),
+        y_ass,
+        family="nonlinear",
+        kind="continuous",
+        outer_folds=folds,
+        seed=42,
+    )
+    e5_res = evaluate_tier_cv_and_transfer(
+        feat_fit.loc[:, list(e5_cols)].to_numpy(dtype=np.float64),
+        y_fit,
+        fit_df["label"].to_numpy(),
+        fit_df["cve_id"].to_numpy(),
+        feat_ass.loc[:, list(e5_cols)].to_numpy(dtype=np.float64),
+        y_ass,
+        family="nonlinear",
+        kind="continuous",
+        outer_folds=folds,
+        fixed_outer_params=e3_res["outer_params"],
+        fixed_transfer_param=e3_res["transfer_param"],
+        seed=42,
+    )
+    pl_1 = run_placebo_permutations(
+        feat_fit, y_fit, fit_df["label"].to_numpy(), fit_df["cve_id"].to_numpy(),
+        feat_ass, y_ass, e5_cols, e5_res,
+        family="nonlinear", kind="continuous", primary_metric="rmse", higher_is_better=False,
+        outer_folds=folds, n_permutations=6, seed=42, n_jobs=1,
+        fixed_outer_params=e3_res["outer_params"],
+        fixed_transfer_param=e3_res["transfer_param"],
+    )
+    pl_2 = run_placebo_permutations(
+        feat_fit, y_fit, fit_df["label"].to_numpy(), fit_df["cve_id"].to_numpy(),
+        feat_ass, y_ass, e5_cols, e5_res,
+        family="nonlinear", kind="continuous", primary_metric="rmse", higher_is_better=False,
+        outer_folds=folds, n_permutations=6, seed=42, n_jobs=2,
+        fixed_outer_params=e3_res["outer_params"],
+        fixed_transfer_param=e3_res["transfer_param"],
+    )
+    # Parallel execution must be bit-for-bit deterministic with single-worker execution
+    assert np.isclose(pl_1["fusion_fit_oof"]["e6_mean"], pl_2["fusion_fit_oof"]["e6_mean"], atol=1e-12)
+    assert np.isclose(pl_1["pilot_assess"]["e6_mean"], pl_2["pilot_assess"]["e6_mean"], atol=1e-12)
+    # Under symmetric E3-locked per-fold capacity on random-noise diagnostics, zero outer-fold leakage shift
+    assert abs(pl_1["fusion_fit_oof"]["delta_e5_minus_e6_mean"]) < 0.05
 
 
 def test_holm_bonferroni_and_cluster_bootstrap_math():

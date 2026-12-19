@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -73,6 +74,7 @@ def main() -> None:
     ap.add_argument("--drive-root", default=None)
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--n-perm", type=int, default=200)
+    ap.add_argument("--n-jobs", type=int, default=1, help="worker processes for E6 permutations (1 avoids Windows spawn/pickle overhead)")
     ap.add_argument("--seed", type=int, default=SEED_DEFAULT)
     a = ap.parse_args()
 
@@ -135,19 +137,31 @@ def main() -> None:
             for family in FAMILIES:
                 t_cell = time.perf_counter()
                 tier_results: dict[str, dict[str, Any]] = {}
+                e3_outer_params: list[Any] | None = None
+                e3_transfer_param: Any | None = None
 
                 for tier in all_tiers:
                     cols = tiers[tier]
                     X_fit = feat_fit.loc[:, list(cols)].to_numpy(dtype=np.float64)
                     X_ass = feat_ass.loc[:, list(cols)].to_numpy(dtype=np.float64)
+                    # For nonlinear HGB tiers beyond E3 (E4, E5, E7), reuse E3's strictly leak-free
+                    # per-fold inner-CV `outer_params` and `transfer_param` (fit without any D1-D4
+                    # features) so E3, E4, E5, E7, and all 200 E6 permutations share exact capacity
+                    # and strict finite-sample permutation exchangeability with zero outer-fold leakage.
+                    use_e3_lock = family == "nonlinear" and tier not in ("E1", "E2", "E3")
                     res = evaluate_tier_cv_and_transfer(
                         X_fit, y_fit, labels_fit, cves_fit,
                         X_ass, y_ass,
                         family=family, kind=kind,
                         outer_folds=outer_folds,
+                        fixed_outer_params=e3_outer_params if use_e3_lock else None,
+                        fixed_transfer_param=e3_transfer_param if use_e3_lock else None,
                         seed=a.seed,
                     )
                     tier_results[tier] = res
+                    if tier == "E3":
+                        e3_outer_params = list(res["outer_params"])
+                        e3_transfer_param = res["transfer_param"]
 
                     for eval_role, mdict, n_rows in [
                         ("fusion_fit_oof", res["oof_metrics"], len(df_fit)),
@@ -192,6 +206,9 @@ def main() -> None:
                         outer_folds=outer_folds,
                         n_permutations=a.n_perm,
                         seed=a.seed,
+                        n_jobs=a.n_jobs,
+                        fixed_outer_params=e3_outer_params if family == "nonlinear" else None,
+                        fixed_transfer_param=e3_transfer_param if family == "nonlinear" else None,
                     )
                     for eval_role in ("fusion_fit_oof", "pilot_assess"):
                         ps = placebo_res[eval_role]

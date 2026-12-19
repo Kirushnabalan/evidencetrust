@@ -15,3 +15,7 @@ sessions:
     timestamp: "2026-12-19T13:25"
     file: "2026-12-19_004.yaml"
     summary: "Verified Step 2B clean provenance on f2b4e35, executed pre-registered Stage 6 (RQ1) study (0/16 confirmatory cells passed -> honest null result for continuous D1-D4 beyond E3/E6, strong exploratory disagreement signal for R-GCN), generated 3 publication figures, verified 71 passed / 2 skipped pytest."
+  - id: "2026-12-19_005"
+    timestamp: "2026-12-19T17:02"
+    file: "2026-12-19_005.yaml"
+    summary: "Fixed all 3 Bugbot bugs (nonlinear E6 symmetry/leakage, n_omitted_sinks mask, Ridge float zero-var tolerance), re-ran RQ1 study (--n-jobs 1), verified identical 0/16 null conclusion with bias eliminated, regenerated 3 figures, and prepared RQ2 (E8) methodology readiness review."

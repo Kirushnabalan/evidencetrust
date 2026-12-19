@@ -1,8 +1,8 @@
 {
   "artifact": "EvidenceTrust",
   "artifact_dir": "ara",
-  "review_version": "3.2.0",
-  "prerequisite": "Step 2B clean provenance verified on f2b4e35; Pre-registered Stage 6 (RQ1) completed (5255.39s CPU, 0 locked test rows); 71/73 pytest passing locally (2 PyTorch R-GCN tests skipped); stopped before Stage 7 pending review",
+  "review_version": "3.3.0",
+  "prerequisite": "Bugbot review completed and all 3 reliability.py bugs resolved; bug-fixed RQ1 study re-verified (3042.45s CPU, 0 locked test rows, 0/16 confirmatory cells passed); RQ2 (E8) methodology readiness assessment prepared prior to RQ2 execution",
   "overall": {
     "grade": "Accept (with Stage 7-10 & Colab GPU Runs Pending)",
     "readiness_decision": "STAGE6_COMPLETE_AWAITING_USER_REVIEW_BEFORE_STAGE7",
