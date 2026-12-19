@@ -28,13 +28,13 @@
 - **Tags**: RQ1, incremental-reliability, falsified-on-dev, negative-result
 
 ## C04: D1–D4 respond monotonically to controlled equal-volume degradation and generalize to a held-out degradation family (RQ2)
-- **Statement**: Under equal-volume code-span and typed-edge perturbations on identical functions, `D1–D4` drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals, and retain monotonic responsiveness under a held-out unseen degradation family.
+- **Statement**: Under equal-volume code-span and typed-edge perturbations on identical functions (`docs/evidence/degradation_plan.json`), `D1–D4` drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals (`Delta >= 0.10`, CVE-cluster 95% CI `> 0`, `p_Holm < 0.05` with strict volume parity), and retain monotonic responsiveness (`L0 > L1 > L2 > L3`, total drop `>= 0.15`, `Spearman rho <= -0.70`) under held-out unseen degradation families (`U1` header prepending, `U2` BFS-depth CPG pruning).
 - **Status**: untested
 - **Provenance**: user
-- **Falsification criteria**: Paired within-function diagnostic drops do not distinguish critical vs. non-critical equal-volume removals (95% CI includes `0`) or fail monotonic drop under the held-out unseen degradation family.
-- **Proof**: ["pending: E05"]
+- **Falsification criteria**: Paired within-function diagnostic drops fail `Delta >= 0.10` or CVE-cluster 95% CI includes `0` (`p_Holm >= 0.05`) at verified volume parity, or unseen degradation families fail strict monotonicity / `Spearman rho <= -0.70`. Independent manual measurement agreement (Pillar 2B) also remains untested until blinded human annotations are completed (`MAE < 0.05`, `0` mismatches, `rho >= 0.90`).
+- **Proof**: ["pre_registered: docs/evidence/degradation_plan.json", "pending: E05"]
 - **Dependencies**: [C02]
-- **Tags**: RQ2, degradation, robustness
+- **Tags**: RQ2, degradation, robustness, pre-registered
 
 ## C05: Diagnostic-conditioned semantic–structural fusion reduces unsafe clearances under fixed review budgets without degrading ranking accuracy (RQ3)
 - **Statement**: Conditioned on `D1–D4` and explicit branch availability/applicability masks, EvidenceTrust fusion reduces missed vulnerabilities (*unsafe clearances*) at the primary `10%` fixed review budget compared to capacity-matched ordinary fusion while maintaining `Delta PR-AUC >= -0.010`.

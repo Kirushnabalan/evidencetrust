@@ -1,0 +1,253 @@
+{
+  "plan_version": "1.1",
+  "study": "RQ2 Diagnostic Validity — Blinded Manual Verification, Controlled Equal-Volume & Unseen Degradation Study (E8)",
+  "status": "PRE_REGISTERED_NOT_YET_EXECUTED",
+  "protocol_basis_git_commit": "83a564f",
+  "manifest_version": "v2.0",
+  "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+  "research_question": {
+    "id": "RQ2",
+    "text": "How accurately do D1-D4 measure lost code information, including unseen kinds of code loss?",
+    "hypothesis_id": "H2",
+    "hypothesis_text": "D1-D4 match independent manual measurements and decrease as more information is lost, including previously unseen types of information loss."
+  },
+  "data_governance_and_cohort_reuse": {
+    "test_rows_used": 0,
+    "locked_test_policy": "The 6,125 locked test functions are strictly excluded from all RQ2 design, blinding, perturbation debugging, manual auditing, and E8 execution.",
+    "cohort_reuse_accounting": {
+      "base_train": {
+        "n": 28363,
+        "prior_usage": "Trained CodeBERT and R-GCN base models.",
+        "rq2_role": "EXCLUDED"
+      },
+      "select": {
+        "n": 1491,
+        "cves": 27,
+        "prior_usage": "Early-stopped CodeBERT/R-GCN; supplied 7/20 functions in audit_sample.csv.",
+        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded manual sample (strictly excluding audit_sample.csv UIDs)."
+      },
+      "calibrate_tune": {
+        "n": 1508,
+        "cves": 23,
+        "prior_usage": "Fit Platt/Temperature calibrators and frozen operating thresholds; supplied 7/20 functions in audit_sample.csv.",
+        "rq2_role": "Perturbation operator engineering/debugging + source pool for fresh blinded manual sample (strictly excluding audit_sample.csv UIDs)."
+      },
+      "fusion_fit": {
+        "n": 1521,
+        "cves": 29,
+        "repos": 20,
+        "prior_usage": "Supplied 6/20 functions in audit_sample.csv; fit RQ1 (E1-E7) risk models (zero D1-D4 formulas were modified or tuned using fusion_fit).",
+        "rq2_role": "Primary confirmatory E8 cohort after excluding all audit_sample.csv UIDs (6) and any fresh blinded manual sample UIDs."
+      },
+      "pilot_assess": {
+        "n": 1523,
+        "cves": 30,
+        "repos": 24,
+        "prior_usage": "0 rows in base training, early stopping, calibration, or audit_sample.csv; previously read as single-shot held-out dev transfer in calibration and RQ1 (partial dev benchmark reuse, NOT an untouched locked test set).",
+        "rq2_role": "Independent single-shot dev replication for E8 with frozen operators and zero tuning; 0 manual audit rows drawn from pilot_assess."
+      },
+      "test": {
+        "n": 6125,
+        "prior_usage": "Locked (never modeled; historical v1 exposure and legacy input-builder aggregate printouts disclosed separately).",
+        "rq2_role": "STRICTLY_EXCLUDED"
+      }
+    },
+    "independence_caveat": "Because fusion_fit and pilot_assess were already observed during calibration and RQ1 risk evaluation, RQ2 E8 on these cohorts is independent of diagnostic formula construction and perturbation tuning, but is still a development-cohort evaluation rather than locked-test evaluation."
+  },
+  "three_pillar_h2_validation_design": {
+    "pillar_2a_independent_software_reference": {
+      "status": "COMPLETED_VERIFIED",
+      "evidence": "docs/evidence/audit_metrics.csv (N=20 stratified functions in audit_sample.csv; 0 pilot_assess; 0 test; zero imports from evidencetrust.diagnostics/cpg/tokenize/tree_sitter; 0 state mismatches; MAE <= 0.0035; Spearman = 1.0).",
+      "non_circularity_basis": "Standalone Java lexer/brace-depth parser verified by AST test (test_reference_verifier_has_zero_diagnostic_imports) with zero shared diagnostic code.",
+      "epistemic_scope": "Verifies algorithmic implementation fidelity against an independent parser; does NOT satisfy human manual annotation."
+    },
+    "pillar_2b_blinded_human_manual_audit": {
+      "status": "PENDING_HUMAN_ANNOTATION_NO_FABRICATION",
+      "sample_size": 20,
+      "sample_selection_and_blinding": {
+        "disjoint_from_audit_sample_csv": true,
+        "excluded_roles": ["base_train", "pilot_assess", "test"],
+        "source_roles": ["select", "calibrate_tune"],
+        "stratification": "5 functions per truncation stratum (short_full, sem_only_trunc, str_only_trunc, both_trunc), constrained to include >= 2 sensitive-sink-applicable functions per stratum (>= 8 sink-applicable functions total) so sparse strata achieve n >= 6 for correlation and MAE checks.",
+        "blinding_controls": [
+          "Draw a brand-new 20-function set (0 UID overlap with already-exposed docs/evidence/audit_sample.csv and reference_d1..d4.csv).",
+          "Assign anonymized packet IDs MAN-01..MAN-20; omit canonical UID, vulnerability label, split metadata, and ALL automated d1..d4/ref_* scores from manual_audit_worksheet.csv and manual_audit_packets/MAN-*.txt.",
+          "Store the packet-to-UID key separately outside docs/evidence/ in local artifacts/experiments/manual_audit_key.json so the annotator cannot accidentally view automated outputs during manual counting.",
+          "Provide only raw Java source with 1-indexed line/column rulers, the exact tokenizer cutoff marker (<<< TOKEN 510 CUTOFF >>>), and raw Joern reference vs retained node/edge tables plus a fixed counting rubric."
+        ],
+        "optional_inter_rater_check": "Recommended 5-function blind double-coding subset by a second annotator (peer or advisor) to report inter-annotator agreement if available."
+      },
+      "sample_size_justification_and_limitations": {
+        "feasibility_justification": "Manual enumeration of every Java AST call, sensitive sink, lexical def-use pair, AST statement span, and 5-relation CPG edge list requires ~15-25 min/function (~5-8 hours for N=20), enabling careful error-free manual counting by one researcher.",
+        "statistical_precision": "20/20 exact state matches yields an exact Clopper-Pearson 95% lower confidence bound of 0.832; at measurement SD ~ 0.02, N=20 bounds MAE standard error to ~0.0045 (11x below the 0.05 pass mark).",
+        "explicit_limitations": [
+          "N=20 can detect systematic discrepancies (>0.05 MAE) but cannot tightly bound rare (<5%) parser edge-case rates (addressed at scale by E8 on N=60-685 functions).",
+          "Sparse applicability metrics (d1_sink_complete, d2_sink_defuse, d4_critical) have smaller applicable subsets (~8-12 of 20), yielding wider CIs than universal metrics.",
+          "Single-annotator manual coding carries potential researcher-rubric bias unless paired with an optional second-annotator overlap check."
+        ]
+      },
+      "pass_criteria": {
+        "max_state_mismatches": 0,
+        "max_mae": 0.05,
+        "min_spearman_rho": 0.90,
+        "min_applicable_n_for_spearman": 6
+      },
+      "integrity_rule": "Never fabricate or auto-fill human manual annotations. Automated scoring script reads docs/evidence/manual_audit_completed.csv only after genuine human completion."
+    },
+    "pillar_2c_controlled_degradation_e8": {
+      "status": "PRE_REGISTERED_PENDING_EXECUTION",
+      "non_circularity_assessment": {
+        "how_circularity_is_mitigated": [
+          "Equal-volume semantic contrasts preserve the exact same executable statements, token count, truncation flag, and d1_raw, flipping only statement placement relative to the fixed 510-token CodeBERT cutoff.",
+          "Held-out unseen families U1 (realistic Java license/logging header prepending) and U2 (topological BFS hop-depth CPG pruning from METHOD entry) were never used in D1-D4 design or unit tests."
+        ],
+        "residual_circularity_disclosure": "Equal-volume paired selection still uses AST/Joern annotations to distinguish critical vs benign spans/edges when constructing pairs; therefore Family 1 tests controlled construct specificity at fixed volume, while true external non-circularity rests jointly on Pillar 2B (blinded human audit), unseen U1/U2 degradations, and optional Colab E8-GPU detector-behavior shift."
+      },
+      "confirmatory_family_1_equal_volume_specificity": {
+        "volume_parity_assertions": {
+          "semantic_max_abs_delta_n_tokens": 2,
+          "semantic_max_abs_delta_d1_raw": 0.01,
+          "semantic_require_both_truncated": true,
+          "structural_max_abs_delta_n_nodes_kept": 0,
+          "structural_max_abs_delta_n_edges_kept": 0,
+          "structural_max_abs_delta_d4_overall_edge_share": 0.0,
+          "require_applicability_state_ok_preserved": true
+        },
+        "paired_contrasts": [
+          {
+            "id": "EV_D1_sink",
+            "diagnostic": "d1_sink_complete",
+            "branch": "semantic",
+            "eligibility": "not truncated, n_tokens <= 350, d1_sink_state == ok, n_ast_calls >= 2, contains both sink-bearing and non-sink body statements",
+            "critical_perturbation": "Matched-token statement ordering + neutral prefix padding placing target sensitive-API call immediately beyond token 510 while retaining equal-token benign block inside <= 510",
+            "benign_perturbation": "Matched-volume pair retaining the exact same sensitive-API call inside <= 510 while placing the equal-token benign block beyond token 510",
+            "study_role": "confirmatory"
+          },
+          {
+            "id": "EV_D2_sink_defuse",
+            "diagnostic": "d2_sink_defuse",
+            "branch": "semantic",
+            "eligibility": "not truncated, n_tokens <= 350, d2_sink_defuse_state == ok, n_sink_defuse_pairs >= 1, contains equal-token benign block",
+            "critical_perturbation": "Matched-volume boundary placement pushing the sink-touching use span beyond token 510 while keeping its lexical definition inside <= 510",
+            "benign_perturbation": "Matched-volume pair keeping both definition and sink-touching use inside <= 510 while pushing an equal-token benign block beyond token 510",
+            "study_role": "confirmatory"
+          },
+          {
+            "id": "EV_D3_sink_stmt",
+            "diagnostic": "d3_sink_stmt",
+            "branch": "structural",
+            "eligibility": "graph_valid, not node_truncated, d3_sink_state == ok, n_ast_statements >= 4, n_nodes_ref >= 20, contains both sink-bearing and non-sink mapped statements",
+            "critical_perturbation": "Remove k CPG nodes mapped to a security-sensitive AST statement (holding exact retained node count fixed)",
+            "benign_perturbation": "Remove the exact same count k of CPG nodes mapped exclusively to non-sink AST statements",
+            "study_role": "confirmatory"
+          },
+          {
+            "id": "EV_D4_critical",
+            "diagnostic": "d4_critical",
+            "branch": "structural",
+            "eligibility": "graph_valid, not node_truncated, d4_critical_state == ok, n_critical_edges_ref >= 2, non_critical_edges_ref >= 4",
+            "critical_perturbation": "Remove m = max(1, floor(0.5 * n_critical_edges_ref)) critical CDG/REACHING_DEF/CALL edges while holding exact retained edge count equal",
+            "benign_perturbation": "Remove the exact same count m of non-critical AST/CFG edges (keeping n_edges_kept and d4_overall_edge_share identical)",
+            "study_role": "confirmatory"
+          }
+        ],
+        "success_criteria": {
+          "min_mean_paired_separation_crit_minus_benign": 0.10,
+          "require_cve_cluster_ci95_lo_gt_0": true,
+          "require_holm_two_sided_p_lt": 0.05,
+          "require_repo_cluster_sensitivity_ci_reported": true,
+          "require_volume_parity_pass_rate": 1.0
+        }
+      },
+      "confirmatory_family_2_unseen_degradation_monotonicity": {
+        "unseen_families": [
+          {
+            "id": "U1_semantic_header_prepend",
+            "branch": "semantic",
+            "mechanism": "Prepend realistic multi-line Java license, annotation, and structured logging preamble calibrated to exact token increments (+0, +150, +300, +450 tokens) ahead of naturally short functions (n_tokens <= 300), organically pushing unmodified method bodies past CodeBERT's 510-token cutoff.",
+            "severity_levels": ["L0_0tok", "L1_150tok", "L2_300tok", "L3_450tok"],
+            "confirmatory_diagnostics": ["d1_call_complete", "d2_defuse"],
+            "exploratory_diagnostics": ["d1_sink_complete", "d2_sink_defuse", "d1_raw"],
+            "study_role": "confirmatory"
+          },
+          {
+            "id": "U2_structural_bfs_depth_pruning",
+            "branch": "structural",
+            "mechanism": "Topological BFS-distance pruning from the METHOD entry node (distinct from sequential node-ID truncation), retaining 100%, 75%, 50%, and 25% of shallowest-hop CPG nodes; all retention ratios use the fixed L0 intact reference CPG denominator so 0 retained edges/statements scores 0.0 honestly.",
+            "severity_levels": ["L0_100pct", "L1_75pct", "L2_50pct", "L3_25pct"],
+            "confirmatory_diagnostics": ["d3_convert", "d4"],
+            "exploratory_diagnostics": ["d3_sink_stmt", "d4_critical", "d4_overall_edge_share"],
+            "study_role": "confirmatory"
+          }
+        ],
+        "success_criteria": {
+          "require_strict_monotonic_means_L0_gt_L1_gt_L2_gt_L3": true,
+          "min_total_mean_drop_L0_to_L3": 0.15,
+          "require_cve_cluster_ci95_excludes_0_on_L0_to_L3_and_consecutive_steps": true,
+          "require_holm_two_sided_p_lt": 0.05,
+          "max_mean_within_function_spearman_rho_nonconstant": -0.70,
+          "require_conservative_zero_imputed_spearman_reported": true
+        }
+      },
+      "exploratory_analyses": [
+        "Sensitivity stratification excluding ambiguous `.getInstance()` sink matches logged in docs/evidence/diagnostic_defects.csv.",
+        "Unseen Family U3 stress tests: pure Java comment/Javadoc bloat pushing code past 510 tokens (semantic) and targeted REACHING_DEF dependency-only edge dropout with AST/CFG intact (structural).",
+        "Colab GPU detector-shift companion (E8-GPU): evaluate frozen CodeBERT (codebert.pt) and R-GCN (rgcn.pt) probability/Brier shift under equal-volume critical vs benign perturbations alongside the pending multi-seed R-GCN Colab run."
+      ]
+    }
+  },
+  "scientific_justification_of_thresholds": {
+    "mae_lt_0_05": "On [0, 1] coverage ratios, MAE < 0.05 corresponds to at most 1 miscounted item out of 20 (~1/4 of typical 0.20-0.60 truncation drops), ensuring measurement noise cannot dominate representation loss.",
+    "zero_state_mismatches": "Applicability states (ok, not_applicable, invalid_graph, unknown_location) gate downstream masks; any state flip introduces structural missingness error, warranting zero tolerance on N=20.",
+    "manual_spearman_ge_0_90": "Standard strong rank-consistency threshold confirming manual and automated scores order functions equivalently (computed only when n >= 6 and variance > 0).",
+    "equal_volume_delta_ge_0_10": "A >=10 percentage-point drop separation at identical volume equals 2x the 0.05 measurement-error tolerance, preventing trivial but statistically nonzero shifts (~0.005) from passing.",
+    "volume_parity_bounds": "BPE boundary merges can alter token counts by +/-1-2 tokens when reordering statements (<0.4% of 510 tokens, <=0.01 on d1_raw); graph node and edge counts are exact integers so 0 difference is strictly enforced.",
+    "unseen_drop_ge_0_15_and_rho_le_neg_0_70": "Pushing +450 tokens (88% of CodeBERT's 510-token window) or pruning 75% of CPG nodes should induce >=3x the 0.05 MAE tolerance (>=0.15 drop); rho <= -0.70 across 4 ordered levels verifies strong negative rank monotonicity while tolerating realistic initial plateaus on very short methods.",
+    "bootstrap_2000_two_sided_holm_0_05": "Matches the locked RQ1 statistical standard in docs/evidence/statistical_evaluation_plan.md for thesis-wide methodological consistency."
+  },
+  "edge_case_and_missingness_handling": {
+    "unavailable_or_not_applicable_measurements": "Never impute missing/not_applicable diagnostics as 0.0 or 1.0. Exclude from numeric mean/CI and report exact counts (`n_excluded_not_applicable`, `n_excluded_volume_parity_failed`, `n_excluded_state_transition`). Exception: under U2 BFS pruning, retention ratios use the fixed L0 reference CPG denominator so dropping all edges/statements honestly yields 0.0 rather than NaN.",
+    "constant_values_and_undefined_correlations": "When a function's 4-level trajectory has zero variance (e.g., all calls remain visible or all dropped simultaneously), Spearman correlation is undefined (NaN). Report `n_constant_trajectories` and `pct_constant` explicitly, compute `mean_spearman_nonconstant` on finite trajectories, AND report `mean_spearman_conservative_zero` treating constant trajectories as rho = 0.0. If >50% of trajectories are constant, mark that trajectory INCONCLUSIVE.",
+    "minimum_sample_and_cluster_sufficiency": {
+      "confirmatory_min_pairs": 30,
+      "confirmatory_min_cve_clusters": 10,
+      "confirmatory_min_repo_clusters": 8,
+      "max_parity_exclusion_rate": 0.50,
+      "manual_min_applicable_for_spearman": 6,
+      "below_threshold_action": "Automatically classify the contrast as INCONCLUSIVE_UNDERPOWERED and report descriptive point estimates + CIs without declaring pass or fail."
+    }
+  },
+  "preregistered_h2_outcome_classification": {
+    "FULL_SUPPORT": "All three pillars pass on primary cohort AND replicate directionally on pilot_assess (CVE 95% CI excluding 0 in expected direction): (1) Pillar 2B blinded human manual audit achieves 0 state mismatches, MAE < 0.05, and Spearman >= 0.90 on all strata with n >= 6; (2) Family 1 passes 4/4 equal-volume contrasts; (3) Family 2 passes 4/4 unseen degradation trajectories (including conservative Spearman check).",
+    "PARTIAL_SUPPORT": "No broad falsification across pillars, and either: (a) Pillar 2C passes >= 3/4 Family 1 and >= 3/4 Family 2 across both semantic and structural branches while Pillar 2B human manual annotation remains pending (explicitly tagged PARTIAL_SUPPORT_MANUAL_PENDING); OR (b) Pillar 2B passes and >= 2/4 contrasts pass in Family 1 or Family 2 while specific diagnostics fail (reported per-diagnostic with root cause).",
+    "INCONCLUSIVE": "One or more primary confirmatory contrasts fall below sufficiency floors (n_pairs < 30, n_cve_clusters < 10, >50% volume-parity exclusions, or >50% constant trajectories), OR primary fusion_fit and pilot_assess replication conflict in sign/significance without clean falsification.",
+    "UNSUPPORTED": "Sufficiently powered confirmatory evaluation fails on >= 3/4 contrasts in Family 1 or Family 2 (CVE CI includes 0, wrong direction, or below minimum effect size), OR blinded human manual audit (Pillar 2B) fails (MAE >= 0.05 or >0 state mismatches on core diagnostics)."
+  },
+  "statistical_inference": {
+    "seed": 42,
+    "n_boot": 2000,
+    "primary_cluster_unit": "cve_id",
+    "sensitivity_cluster_unit": "repo",
+    "p_value_sidedness": "two_sided_locked",
+    "multiple_testing_correction": "holm_bonferroni_per_confirmatory_family",
+    "paired_metric_definition": "Within-function paired difference Delta_i = drop_crit(f_i) - drop_benign(f_i), resampled by CVE cluster (primary) and repository cluster (sensitivity)."
+  },
+  "planned_implementation_artifacts": {
+    "source_module": "src/evidencetrust/diagnostics/degradation.py",
+    "runner_script": "scripts/run_degradation_study.py",
+    "manual_worksheet_script": "scripts/export_manual_audit_worksheet.py",
+    "plotting_script": "figures/plot_degradation_study.py",
+    "unit_tests": "tests/test_degradation_study.py",
+    "evidence_outputs": [
+      "docs/evidence/degradation_equal_volume.csv",
+      "docs/evidence/degradation_unseen_monotonicity.csv",
+      "docs/evidence/degradation_comparisons.csv",
+      "docs/evidence/degradation_study_summary.json",
+      "docs/evidence/manual_audit_worksheet.csv"
+    ],
+    "figures": [
+      "figures/fig_degradation_equal_volume.{pdf,png}",
+      "figures/fig_degradation_unseen_curves.{pdf,png}"
+    ]
+  }
+}

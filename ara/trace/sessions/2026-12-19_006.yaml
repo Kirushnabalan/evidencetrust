@@ -1,0 +1,32 @@
+session:
+  id: "2026-12-19_006"
+  timestamp: "2026-12-19T21:14"
+  summary: "Completed RQ2 (E8) research readiness audit and final v1.1 pre-registration refinement in docs/evidence/degradation_plan.json (disjoint blinded human manual sample MAN-01..MAN-20, sample-size justification/limitations, full cohort-reuse accounting, threshold justifications, edge-case/missingness/underpowered rules, non-circularity disclosure, and 4-level H2 outcome matrix); stopped before executing E8."
+
+events_logged:
+  - type: decision
+    id: N11
+    provenance: user
+    summary: "Pre-registered RQ2 (E8) controlled equal-volume and held-out unseen degradation protocol in docs/evidence/degradation_plan.json before execution, explicitly distinguishing software cross-check (Pillar 2A), blinded human manual audit (Pillar 2B, pending human annotation), and controlled E8 degradation (Pillar 2C)."
+  - type: audit
+    id: A05
+    provenance: ai-executed
+    summary: "Verified exact eligible development counts across fusion_fit (excluding 6 audit_sample UIDs -> N=1,515, 29 CVEs) and pilot_assess (N=1,523, 30 CVEs, 0 audit UIDs) with 0 locked test rows; identified circularity, volume-parity, and manual-annotation gaps in H2."
+
+ai_actions:
+  - action: "Drafted pre-registered docs/evidence/degradation_plan.json and updated C04 falsification criteria in ara/logic/claims.md"
+    provenance: ai-executed
+    files_changed: ["docs/evidence/degradation_plan.json", "ara/logic/claims.md"]
+
+claims_touched:
+  - id: C04
+    action: pre_registered_untested
+    provenance: ai-executed
+
+open_threads:
+  - "User reviews RQ2 methodology readiness assessment and commits docs/evidence/degradation_plan.json to lock protocol before executing E8."
+  - "Export blinded 20-function manual audit worksheet (Pillar 2B) for genuine human annotation (never fabricated)."
+  - "Implement and execute E8 (src/evidencetrust/diagnostics/degradation.py, scripts/run_degradation_study.py, tests/test_degradation_study.py, figures/plot_degradation_study.py) after protocol commit."
+  - "Run optional E8-GPU detector-shift check alongside Colab 5-seed R-GCN + 75/75 PyTorch tests."
+
+ai_suggestions_pending: []
