@@ -19,13 +19,13 @@
 - **Tags**: diagnostics, validity, RQ2
 
 ## C03: D1–D4 provide incremental prediction-error information beyond calibrated confidence, disagreement, complexity, and applicability masks (RQ1)
-- **Statement**: Under CVE-grouped cross-validation on development data, adding revised AST `D1–D4` (`E5`) improves branch error prediction (`Error-AUPRC`) over a complexity- and applicability-mask-controlled baseline (`E3`), legacy `D1–D4` (`E4`), and a shuffled-diagnostic placebo (`E6`).
-- **Status**: untested
-- **Provenance**: user
-- **Falsification criteria**: On `E1–E8` evaluation, the 2,000-iteration CVE-cluster paired bootstrap 95% CI lower bound for `Delta Error-AUPRC (E5 - E3)` is `<= 0` or `E5` fails to outperform shuffled placebo `E6` after Holm-Bonferroni correction.
-- **Proof**: ["pending: E03"]
+- **Statement**: Under CVE-grouped cross-validation on development data (`fusion_fit` OOF & single-shot `pilot_assess` transfer), adding revised AST `D1–D4` (`E5`) improves branch error prediction (`brier_err` / `nll_err` RMSE; secondary `Error-AUPRC`) over a complexity- and applicability-mask-controlled baseline (`E3`), legacy `D1–D4` (`E4`), and a `200`-permutation shuffled-diagnostic placebo (`E6`).
+- **Status**: refuted_on_dev_pilot
+- **Provenance**: ai-executed
+- **Falsification criteria**: On `E1–E8` evaluation, the 2,000-iteration CVE-cluster paired bootstrap 95% CI fails to exclude `0` favorably for `E5 vs. E3` or `E5` fails to outperform shuffled placebo `E6` after Holm-Bonferroni correction. **Observed (Stage 6):** `0 / 16` primary confirmatory cells passed (`E5` was statistically indistinguishable from `E3`, `E4`, and `E6` on R-GCN, and slightly worse than `E3` on linear CodeBERT `nll_err`: `ΔRMSE = +0.00276`, `p_H = 0.048`); exploratory `E2 vs. E1` showed large, significant cross-branch disagreement gains for R-GCN (`ΔRMSE = -0.00368`, `p = 0.002`; `y_fn` AUPRC `0.1242 -> 0.2726`, `p = 0.001`).
+- **Proof**: [E03, "docs/evidence/reliability_study_metrics.csv", "docs/evidence/reliability_study_comparisons.csv", "docs/evidence/reliability_study_placebo.csv", "docs/evidence/reliability_study_summary.json"]
 - **Dependencies**: [C01, C02]
-- **Tags**: RQ1, incremental-reliability, falsifiable
+- **Tags**: RQ1, incremental-reliability, falsified-on-dev, negative-result
 
 ## C04: D1–D4 respond monotonically to controlled equal-volume degradation and generalize to a held-out degradation family (RQ2)
 - **Statement**: Under equal-volume code-span and typed-edge perturbations on identical functions, `D1–D4` drop strictly more when security-relevant spans/edges are removed than under equal-volume benign removals, and retain monotonic responsiveness under a held-out unseen degradation family.

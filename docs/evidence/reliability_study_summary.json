@@ -1,0 +1,175 @@
+{
+  "study": "Controlled Incremental Reliability Study (RQ1)",
+  "protocol_reference": "docs/evidence/statistical_evaluation_plan.md",
+  "manifest_version": "v2.0",
+  "runtime_seconds": 5255.39,
+  "test_rows_used": 0,
+  "excluded_dev_roles": [
+    "base_train",
+    "select",
+    "calibrate_tune"
+  ],
+  "cohorts": {
+    "fusion_fit": {
+      "n": 1521,
+      "vul": 87,
+      "n_cves": 29,
+      "n_repos": 20
+    },
+    "pilot_assess": {
+      "n": 1523,
+      "vul": 85,
+      "n_cves": 30,
+      "n_repos": 24
+    }
+  },
+  "inference_config": {
+    "cv_folds": 5,
+    "n_boot": 2000,
+    "n_perm_placebo": 200,
+    "bootstrap_p_sidedness": "two_sided_locked",
+    "multiple_testing": "holm_bonferroni",
+    "seed": 42
+  },
+  "confirmatory_gate_counts": {
+    "total_primary_cells": 16,
+    "e5_vs_e3_cve_ci_favorable": 0,
+    "e5_vs_e3_holm_family_sig": 0,
+    "e5_vs_e6_holm_family_sig": 0,
+    "cells_passing_both_preregistered_criteria": 0,
+    "passed_cells": []
+  },
+  "provenance": {
+    "schema_version": "1.0",
+    "recorded_at_utc": "2026-12-19T07:49:53Z",
+    "script": "scripts/run_reliability_study.py",
+    "git": {
+      "git_available": true,
+      "commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "commit_short": "f2b4e35",
+      "branch": "main",
+      "working_tree_dirty": true,
+      "dirty_files_count": 13,
+      "dirty_files_sample": [
+        "M docs/evidence/diagnostic_audit_manifest.json",
+        " M docs/evidence/provenance_ledger.json",
+        " M docs/evidence/semantic_calibrator.json",
+        " M docs/evidence/structural_calibrator.json",
+        " M docs/evidence/thresholds.json",
+        " M src/evidencetrust/fusion/__init__.py",
+        "?? docs/evidence/reliability_study_comparisons.csv",
+        "?? docs/evidence/reliability_study_metrics.csv",
+        "?? docs/evidence/reliability_study_placebo.csv",
+        "?? figures/",
+        "?? scripts/run_reliability_study.py",
+        "?? src/evidencetrust/fusion/reliability.py",
+        "?? tests/test_reliability_study.py"
+      ]
+    },
+    "manifest_version": "v2.0",
+    "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+    "seed": 42,
+    "python_version": "3.11.9",
+    "packages": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-java": "0.23.5",
+      "transformers": "5.22.2",
+      "pandas": "3.1.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "26.0.1",
+      "torch": "not_installed"
+    },
+    "runtime_device": {
+      "torch_installed": false,
+      "cuda_available": false,
+      "cuda_version": null,
+      "gpu_name": null
+    },
+    "inputs": {
+      "pilot_cohort_csv": {
+        "name": "pilot_cohort.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 5403938,
+        "sha256": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6",
+        "status": "verified_on_disk"
+      },
+      "calibrated_branches_parquet": {
+        "name": "calibrated_branches.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 2720489,
+        "sha256": "f07a89fbede112ab029c8c640592232aaf25aaf324af117e5c85611b9806ba38",
+        "status": "verified_on_disk"
+      },
+      "d1_pilot_parquet": {
+        "name": "d1_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1056882,
+        "sha256": "752ef9f63c27be9c1e6058d18f1900d9f3ba39c297d7a90998ea98538bf1f317",
+        "status": "verified_on_disk"
+      },
+      "d2_pilot_parquet": {
+        "name": "d2_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 884108,
+        "sha256": "cb2184ce2fd347723434e3c189d5fc06303c352943e7147b8f206a5f229c4258",
+        "status": "verified_on_disk"
+      },
+      "d3_pilot_parquet": {
+        "name": "d3_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1032464,
+        "sha256": "7eb1940809bba4588fecb1d0de0ea406417d702c28d9a7ca6a933b714466424c",
+        "status": "verified_on_disk"
+      },
+      "d4_pilot_parquet": {
+        "name": "d4_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1093288,
+        "sha256": "e67703f314306fab127a79ecb1b835addcce385f00b3607da599a6d796573c02",
+        "status": "verified_on_disk"
+      },
+      "thresholds_json": {
+        "name": "thresholds.json",
+        "role": "input",
+        "exists": true,
+        "bytes": 4416,
+        "sha256": "1a1c78f06bebe5c1b9baac17eab796398065c9d379fbfa3d1616d9349b1c0a9f",
+        "status": "verified_on_disk"
+      }
+    },
+    "outputs": {
+      "reliability_study_metrics_csv": {
+        "name": "reliability_study_metrics.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 83370,
+        "sha256": "204ec388eb720d8ead3554504007c93cb4688ab5b33bbb5ce9f315d65d1d8fae",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_comparisons_csv": {
+        "name": "reliability_study_comparisons.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 115223,
+        "sha256": "b286b1aff63ef6d4ccd1fce7935f7e9fa6229c23e86fce3db65b18d80d925b28",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_placebo_csv": {
+        "name": "reliability_study_placebo.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 5540,
+        "sha256": "0009cebed5f0dff3faa495c4ed254bee67ddd8392be9028ef49ce3e8a2ed0c87",
+        "status": "verified_on_disk"
+      }
+    }
+  }
+}

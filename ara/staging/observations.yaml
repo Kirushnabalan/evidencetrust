@@ -41,3 +41,17 @@ observations:
     context: "Independent reproducibility audit of docs/evidence/provenance_ledger.json and artifact UTC timestamps."
     potential_type: limitation
     promoted: false
+  - id: O07
+    timestamp: "2026-12-19T13:25"
+    provenance: ai-executed
+    content: "Stage 6 pre-registered RQ1 study yielded a clean confirmatory null finding (0/16 primary cells passed): continuous AST D1-D4 (E5) added no significant error-prediction improvement beyond E3 (confidence + disagreement + complexity + applicability masks), legacy E4, or 200-permutation placebo E6 under both CVE-cluster and repository-cluster 95% CIs."
+    context: "docs/evidence/reliability_study_comparisons.csv and reliability_study_placebo.csv (fusion_fit -> pilot_assess, test_rows=0)."
+    potential_type: claim
+    promoted: true
+  - id: O08
+    timestamp: "2026-12-19T13:25"
+    provenance: ai-executed
+    content: "Exploratory Stage 6 contrasts revealed that cross-branch disagreement (E2 vs E1) strongly predicts R-GCN errors on pilot_assess (brier_err Delta RMSE=-0.00368, p=0.002; nll_err Delta RMSE=-0.00959, p=0.004; silent-miss y_fn_best_f1 AUPRC 0.1242 -> 0.2726, p=0.001), while E3 complexity and applicability masks absorb remaining natural truncation risk."
+    context: "docs/evidence/reliability_study_comparisons.csv (exploratory E2_vs_E1 and E3_vs_E2 contrasts)."
+    potential_type: heuristic
+    promoted: false

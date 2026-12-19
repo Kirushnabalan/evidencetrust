@@ -1,31 +1,20 @@
 {
   "schema_version": "1.0",
-  "audited_at_utc": "2026-12-18T19:27:38Z",
+  "audited_at_utc": "2026-12-19T06:05:55Z",
   "manifest_version": "v2.0",
   "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
   "audit_git_state": {
     "git_available": true,
-    "commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-    "commit_short": "44065b2",
+    "commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+    "commit_short": "f2b4e35",
     "branch": "main",
     "working_tree_dirty": true,
-    "dirty_files_count": 24,
+    "dirty_files_count": 4,
     "dirty_files_sample": [
-      "M README.md",
-      " M docs/evidence/experimental_summary.md",
-      " M docs/evidence/pytest_report.txt",
-      " M notebooks/02_rgcn_structural.ipynb",
-      " M scripts/analyse_semantic.py",
-      " M scripts/analyse_structural.py",
-      " M scripts/audit_diagnostics.py",
-      " M scripts/join_branch_outputs.py",
-      " M scripts/train_semantic.py",
-      " M scripts/train_structural.py",
-      " M tests/test_structural_model.py",
-      "?? docs/evidence/calibration_report.csv",
-      "?? docs/evidence/diagnostic_audit_manifest.json",
-      "?? docs/evidence/research_integrity_audit.md",
-      "?? docs/evidence/semantic_calibrator.json"
+      "M docs/evidence/diagnostic_audit_manifest.json",
+      " M docs/evidence/semantic_calibrator.json",
+      " M docs/evidence/structural_calibrator.json",
+      " M docs/evidence/thresholds.json"
     ]
   },
   "overall_status": "PASSED",
@@ -285,10 +274,10 @@
     "paired_predictions_summary": {
       "file": "paired_predictions_summary.json",
       "exists": true,
-      "sha256": "1d12a1878661a424ed348b00dee7ce9aeeb756b994a49c3eceaf07f7b88b5a9f",
+      "sha256": "c06147ede76c85b45b50218f637a145b95b3188b6a2cb2d508a11bad03fd2002",
       "verified": true,
-      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-      "working_tree_dirty": true,
+      "git_commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "working_tree_dirty": false,
       "n_inputs_verified": 7,
       "n_outputs_verified": 1,
       "errors": []
@@ -296,10 +285,10 @@
     "semantic_calibrator": {
       "file": "semantic_calibrator.json",
       "exists": true,
-      "sha256": "ad1665115a1ddae6940bf0948d632167ba314b0410374c4f33daeaaf1f4e45d3",
+      "sha256": "663d738d02f2d2b58b677af65f9ddd3f01021b4c8cecc92e24c5dcdf47ac9b2a",
       "verified": true,
-      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-      "working_tree_dirty": true,
+      "git_commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "working_tree_dirty": false,
       "n_inputs_verified": 2,
       "n_outputs_verified": 2,
       "errors": []
@@ -307,10 +296,10 @@
     "structural_calibrator": {
       "file": "structural_calibrator.json",
       "exists": true,
-      "sha256": "d1b3545bf4b8e414f97066828213f110b0a2bd6a5d86525e37ea4e0d96d6ad05",
+      "sha256": "a969935edcea7fe3b9b87a0b438b3a915c0804f90143b767201bcc55c541bad6",
       "verified": true,
-      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-      "working_tree_dirty": true,
+      "git_commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "working_tree_dirty": false,
       "n_inputs_verified": 2,
       "n_outputs_verified": 2,
       "errors": []
@@ -318,10 +307,10 @@
     "thresholds": {
       "file": "thresholds.json",
       "exists": true,
-      "sha256": "8cc2b99841192269581acb1c2fa6ce80fa68574a95e37401a290afd45cfe6375",
+      "sha256": "1a1c78f06bebe5c1b9baac17eab796398065c9d379fbfa3d1616d9349b1c0a9f",
       "verified": true,
-      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-      "working_tree_dirty": true,
+      "git_commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "working_tree_dirty": false,
       "n_inputs_verified": 2,
       "n_outputs_verified": 2,
       "errors": []
@@ -329,9 +318,9 @@
     "diagnostic_audit_manifest": {
       "file": "diagnostic_audit_manifest.json",
       "exists": true,
-      "sha256": "b89b40f71fb978596aee793e60361664a061377b19c8682cdf89e270f152e95c",
+      "sha256": "6c2cf7c4ec2432020a10eeb90ae222e17d9089e93ec3d99d8d14e76a8f366fd2",
       "verified": true,
-      "git_commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
+      "git_commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
       "working_tree_dirty": true,
       "n_inputs_verified": 6,
       "n_outputs_verified": 7,

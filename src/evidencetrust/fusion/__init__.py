@@ -10,6 +10,20 @@ from evidencetrust.fusion.calibration import (
     select_best_calibrator,
     sigmoid,
 )
+from evidencetrust.fusion.reliability import (
+    APPLICABILITY_MASK_COLS,
+    COMPLEXITY_COLS,
+    LEGACY_DIAG_COLS,
+    REVISED_DIAG_COLS,
+    build_error_targets,
+    build_feature_frame,
+    evaluate_tier_cv_and_transfer,
+    holm_bonferroni,
+    load_reliability_dev_frame,
+    paired_cluster_bootstrap,
+    permute_revised_diagnostics_within_applicable,
+    run_placebo_permutations,
+)
 
 __all__ = [
     "TemperatureScaler",
@@ -21,4 +35,16 @@ __all__ = [
     "calibration_metrics",
     "find_operating_thresholds",
     "select_best_calibrator",
+    "APPLICABILITY_MASK_COLS",
+    "COMPLEXITY_COLS",
+    "LEGACY_DIAG_COLS",
+    "REVISED_DIAG_COLS",
+    "load_reliability_dev_frame",
+    "build_feature_frame",
+    "build_error_targets",
+    "evaluate_tier_cv_and_transfer",
+    "permute_revised_diagnostics_within_applicable",
+    "run_placebo_permutations",
+    "paired_cluster_bootstrap",
+    "holm_bonferroni",
 ]

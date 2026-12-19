@@ -100,7 +100,12 @@ def test_repository_naming_and_metadata_hygiene():
         "week" + "-2",
         "priority " + "#",
     ]
-    pattern = re.compile("|".join(re.escape(t) for t in forbidden_terms), re.IGNORECASE)
+    regex_parts = [re.escape(t) for t in forbidden_terms] + [
+        r"\b" + "sta" + r"ge\s*\d+\b",
+        r"\b" + "st" + r"ep\s*\d+[a-z]?\b",
+        r"\b" + "pha" + r"se\s*\d+\b",
+    ]
+    pattern = re.compile("|".join(regex_parts), re.IGNORECASE)
 
     scan_roots = [
         ROOT / "README.md",
@@ -108,6 +113,7 @@ def test_repository_naming_and_metadata_hygiene():
         ROOT / "src",
         ROOT / "scripts",
         ROOT / "tests",
+        ROOT / "figures",
         ROOT / "notebooks",
         ROOT / "docs" / "evidence",
     ]

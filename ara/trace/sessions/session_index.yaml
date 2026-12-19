@@ -11,3 +11,7 @@ sessions:
     timestamp: "2026-12-19T01:44"
     file: "2026-12-19_003.yaml"
     summary: "Implemented pre-Stage-6 Step 1 fixes (protocol lock, cache-safe provenance env tracking, dev-only builder summaries, doc fixes) and verified 66 passed / 2 skipped pytest with zero frozen-result changes."
+  - id: "2026-12-19_004"
+    timestamp: "2026-12-19T13:25"
+    file: "2026-12-19_004.yaml"
+    summary: "Verified Step 2B clean provenance on f2b4e35, executed pre-registered Stage 6 (RQ1) study (0/16 confirmatory cells passed -> honest null result for continuous D1-D4 beyond E3/E6, strong exploratory disagreement signal for R-GCN), generated 3 publication figures, verified 71 passed / 2 skipped pytest."

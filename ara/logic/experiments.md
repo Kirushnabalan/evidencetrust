@@ -18,13 +18,13 @@
 - **Baselines**: Uncalibrated raw probabilities and 1-parameter temperature scaling.
 - **Dependencies**: [E01]
 
-## E03: Controlled Incremental Reliability Study (E1–E8, Stage 6 — PENDING)
+## E03: Controlled Incremental Reliability Study (E1–E7 & E6 Placebo, Stage 6 — COMPLETED)
 - **Verifies**: [C03]
-- **Setup**: Calibrated development branch outputs (`calibrated_branches.parquet`) joined with `D1–D4` diagnostics, code/graph complexity features, and all applicability masks.
-- **Procedure**: 5-fold CVE-grouped `StratifiedGroupKFold` comparing matched-capacity models across `E1` (confidence), `E2` (+ disagreement), `E3` (+ complexity + applicability masks), `E4` (`E3` + legacy `D1–D4`), `E5` (`E3` + revised AST `D1–D4`), `E6` (`E5` shuffled placebo, `50` permutations), and `E7` (leave-one-diagnostic-out ablation).
-- **Metrics**: Error-AUPRC, Error-AUROC, Brier, 2,000-iter CVE-cluster paired bootstrap 95% CIs, Holm-Bonferroni adjusted p-values.
-- **Expected outcome**: `E5 > E3`, `E5 > E4`, `E5 > E6` with CI lower bound `> 0` (or honest null finding reported).
-- **Baselines**: `E1`, `E2`, `E3`, `E4`, `E6` (placebo).
+- **Setup**: Calibrated development branch outputs (`calibrated_branches.parquet`) joined with `D1–D4` diagnostics, complexity features, and all 7 applicability masks; strictly isolated to `fusion_fit` (`1,521` rows, `29` CVEs, `20` repos) 5-fold CVE-grouped OOF and single-shot transfer to untouched `pilot_assess` (`1,523` rows, `30` CVEs, `24` repos); `0` locked `test` rows.
+- **Procedure**: Matched-capacity `linear` (`Ridge`/`LogisticRegression`) and `nonlinear` (`HistGradientBoosting`) models across `E1–E5`, `E6` (`200` within-applicable permutations), and `E7` single-diagnostic / leave-one-out ablations, with `2,000`-iter CVE-cluster and repository-cluster paired bootstraps and locked two-sided Holm-Bonferroni correction.
+- **Metrics**: Primary threshold-free `brier_err` and `nll_err` (`RMSE`, `R2`, `Spearman rho`, `top10_auprc`); secondary thresholded `y_err_best_f1`, `y_fn_best_f1`, `y_err_high_recall_80` (`AUPRC`, `AUROC`, `Brier`).
+- **Expected outcome**: `E5` outperforms `E3`, `E4`, and `E6` (or honest null result reported). **Observed (Honest Null Finding on RQ1):** `0 / 16` primary confirmatory cells passed pre-registered criteria (`E5` matched `E3`/`E4`/`E6` on R-GCN and modestly worsened linear CodeBERT `nll_err` `ΔRMSE = +0.00276`, `p_H = 0.048`); exploratory `E2 vs. E1` revealed strong cross-branch disagreement value for R-GCN (`brier_err ΔRMSE = -0.00368`, `p = 0.002`; `y_fn` AUPRC `0.1242 -> 0.2726`, `p = 0.001`), while `E3` complexity + applicability masks absorbed remaining truncation signal.
+- **Baselines**: `E1`, `E2`, `E3`, `E4`, `E6` (`200`-perm placebo).
 - **Dependencies**: [E01, E02]
 
 ## E04: Conventional vs. Diagnostic-Conditioned Multimodal Fusion (Stage 7 — PENDING)

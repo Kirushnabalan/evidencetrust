@@ -6,31 +6,19 @@
   "test_rows_included": 0,
   "provenance": {
     "schema_version": "1.0",
-    "recorded_at_utc": "2026-12-18T19:27:37Z",
+    "recorded_at_utc": "2026-12-19T06:05:54Z",
     "script": "scripts/audit_diagnostics.py",
     "git": {
       "git_available": true,
-      "commit_sha": "44065b2999907665e1d6b7c8aef5e4f5b00b918f",
-      "commit_short": "44065b2",
+      "commit_sha": "f2b4e35963cec12d4a1fcb341887ede0d9cdae0a",
+      "commit_short": "f2b4e35",
       "branch": "main",
       "working_tree_dirty": true,
-      "dirty_files_count": 23,
+      "dirty_files_count": 3,
       "dirty_files_sample": [
-        "M README.md",
-        " M docs/evidence/experimental_summary.md",
-        " M docs/evidence/pytest_report.txt",
-        " M notebooks/02_rgcn_structural.ipynb",
-        " M scripts/analyse_semantic.py",
-        " M scripts/analyse_structural.py",
-        " M scripts/audit_diagnostics.py",
-        " M scripts/join_branch_outputs.py",
-        " M scripts/train_semantic.py",
-        " M scripts/train_structural.py",
-        " M tests/test_structural_model.py",
-        "?? docs/evidence/calibration_report.csv",
-        "?? docs/evidence/research_integrity_audit.md",
-        "?? docs/evidence/semantic_calibrator.json",
-        "?? docs/evidence/statistical_evaluation_plan.md"
+        "M docs/evidence/semantic_calibrator.json",
+        " M docs/evidence/structural_calibrator.json",
+        " M docs/evidence/thresholds.json"
       ]
     },
     "manifest_version": "v2.0",
@@ -41,7 +29,18 @@
       "tree-sitter": "0.27.0",
       "tree-sitter-java": "0.23.5",
       "transformers": "5.22.2",
-      "pandas": "3.1.1"
+      "pandas": "3.1.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "26.0.1",
+      "torch": "not_installed"
+    },
+    "runtime_device": {
+      "torch_installed": false,
+      "cuda_available": false,
+      "cuda_version": null,
+      "gpu_name": null
     },
     "inputs": {
       "audit_sample_csv": {

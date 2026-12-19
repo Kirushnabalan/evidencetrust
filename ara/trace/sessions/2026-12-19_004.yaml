@@ -1,0 +1,46 @@
+session:
+  id: "2026-12-19_004"
+  timestamp: "2026-12-19T13:25"
+  summary: "Verified Step 2B clean provenance refresh on commit f2b4e35 (0 numerical drift across 11/11 frozen/historical artifacts), executed pre-registered Stage 6 (E1-E7 + 200-perm E6 placebo + 2,000-iter CVE/repo bootstraps), generated 3 publication figures, verified 71/73 pytest passing, and documented an honest RQ1 null result (0/16 confirmatory cells passed) alongside strong exploratory cross-branch disagreement findings."
+
+events_logged:
+  - type: verification
+    id: V01
+    provenance: ai-executed
+    summary: "Step 2B provenance refresh on clean commit f2b4e35 produced byte-identical numerical artifacts (11/11 SHA-256 unchanged), with working_tree_dirty=false on paired_predictions_summary, semantic_calibrator, structural_calibrator, and thresholds."
+  - type: experiment
+    id: E03_run
+    provenance: ai-executed
+    summary: "Completed pre-registered Stage 6 study (5255.39s CPU; fusion_fit=1,521 -> pilot_assess=1,523; 0 locked test rows; 2,000-iter CVE & repo cluster bootstraps; 200-perm E6 placebo): 0/16 primary confirmatory cells passed RQ1 criteria."
+  - type: finding
+    id: F_RQ1_null
+    provenance: ai-executed
+    summary: "Confirmatory null result on RQ1: once calibrated confidence, cross-branch disagreement, complexity, and all 7 diagnostic applicability masks (E3) are controlled, continuous D1-D4 values (E5) add no statistically significant error-prediction improvement over E3, legacy E4, or 200-perm placebo E6 on natural MegaVul-Java dev cohorts (linear CodeBERT nll_err even worsened slightly: Delta RMSE = +0.00276, p_H = 0.048)."
+  - type: finding
+    id: F_RQ1_disagreement
+    provenance: ai-executed
+    summary: "Exploratory positive discovery: cross-branch disagreement (E2 vs E1) strongly predicts R-GCN structural errors on pilot_assess (brier_err Delta RMSE = -0.00368, p=0.002; nll_err Delta RMSE = -0.00959, p=0.004; silent-miss y_fn_best_f1 AUPRC 0.1242 -> 0.2726, p=0.001), and E3 complexity/masks absorb remaining truncation risk."
+
+ai_actions:
+  - action: "Ran Step 2B clean provenance refresh pipeline and verified byte-level invariance of all numerical artifacts"
+    provenance: ai-executed
+    files_changed: ["docs/evidence/semantic_calibrator.json", "docs/evidence/structural_calibrator.json", "docs/evidence/thresholds.json", "docs/evidence/diagnostic_audit_manifest.json", "docs/evidence/provenance_ledger.json"]
+  - action: "Implemented Stage 6 reliability engine, CLI runner, vectorized exact cluster bootstrap, and 5 unit/protocol tests"
+    provenance: ai-executed
+    files_changed: ["src/evidencetrust/fusion/reliability.py", "src/evidencetrust/fusion/__init__.py", "scripts/run_reliability_study.py", "tests/test_reliability_study.py"]
+  - action: "Executed full Stage 6 experiment and generated 3 publication figures (PDF + 300-DPI PNG)"
+    provenance: ai-executed
+    files_changed: ["docs/evidence/reliability_study_metrics.csv", "docs/evidence/reliability_study_comparisons.csv", "docs/evidence/reliability_study_placebo.csv", "docs/evidence/reliability_study_summary.json", "figures/gen_fig_stage6_reliability.py", "figures/fig_stage6_tier_progression.pdf", "figures/fig_stage6_tier_progression.png", "figures/fig_stage6_forest_deltas.pdf", "figures/fig_stage6_forest_deltas.png", "figures/fig_stage6_ablation_placebo.pdf", "figures/fig_stage6_ablation_placebo.png"]
+
+claims_touched:
+  - id: C03
+    action: refuted_on_dev_pilot
+    provenance: ai-executed
+
+open_threads:
+  - "User & supervisor review of honest RQ1 null result before deciding exact Stage 7-9 framing (e.g., whether Stage 7 evaluates disagreement + applicability/complexity fusion vs diagnostic-conditioned fusion honestly, and whether Stage 8 equal-volume controlled degradation tests D1-D4 sensitivity when volume is held strictly constant)."
+  - "Do NOT start Stage 7 until user reviews Stage 6 findings and confirms research direction."
+  - "Before Stage 7 / locked test: run full pytest (73/73) and audit_provenance.py in Colab PyTorch runtime to verify Drive .pt hashes and execute 5-seed R-GCN."
+
+ai_suggestions_pending:
+  - "Commit Stage 6 code, verified CSV/JSON tables, and figures as a clean research(results) snapshot once reviewed."

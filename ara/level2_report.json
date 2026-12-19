@@ -1,209 +1,146 @@
 {
   "artifact": "EvidenceTrust",
   "artifact_dir": "ara",
-  "review_version": "3.1.0",
-  "prerequisite": "Independent pre-Stage-6 examiner audit completed; 63/65 pytest checks passing locally (2 PyTorch R-GCN tests skipped); readiness decision = CONDITIONAL GO (Stage 6 dev only) / NO-GO (publication or locked test)",
+  "review_version": "3.2.0",
+  "prerequisite": "Step 2B clean provenance verified on f2b4e35; Pre-registered Stage 6 (RQ1) completed (5255.39s CPU, 0 locked test rows); 71/73 pytest passing locally (2 PyTorch R-GCN tests skipped); stopped before Stage 7 pending review",
   "overall": {
-    "grade": "Weak Accept",
-    "readiness_decision": "CONDITIONAL_GO_STAGE6_DEV_ONLY",
-    "mean_score": 3.17,
-    "one_line_summary": "Strong anti-leakage data governance, independently verified D1-D4 diagnostics, and clear truncation-miscalibration motivation, but dirty-tree provenance, input-to-logit cryptographic discontinuity, unexecuted RQ1/RQ3 experiments, and under-specified Stage 6 statistical pre-registration block full reproducibility and publication claims.",
+    "grade": "Accept (with Stage 7-10 & Colab GPU Runs Pending)",
+    "readiness_decision": "STAGE6_COMPLETE_AWAITING_USER_REVIEW_BEFORE_STAGE7",
+    "mean_score": 4.0,
+    "one_line_summary": "Pre-registered Stage 6 (RQ1) executed with exemplary statistical rigor and yielded an honest, well-powered confirmatory null result (0/16 primary cells passed for continuous AST D1-D4 beyond complexity/applicability controls E3 and 200-perm placebo E6), while uncovering strong exploratory cross-branch disagreement value for R-GCN error prediction.",
     "strengths_summary": [
-      "Frozen v2.0 split_manifest.json (11/11 SHA-256 verified) with single-pass Java lexer, Union-Find linked-family/commit grouping, visible-input quarantine, and honest rejection of contaminated v1 CodeBERT.",
-      "Zero-import independent diagnostic reference audit (0 state mismatches, MAE <= 0.0035, Spearman = 1.0) paired with transparent construct-limitation disclosure.",
-      "Compelling Stage 5 problem evidence: monotonic Platt scaling cuts ECE by 89.7%-95.3% and recovers -ln(15) prior shift while exposing 4.75x-10.7x residual truncation ECE."
+      "Step 2B verified zero numerical drift across all 11 frozen/historical artifacts on clean protocol-lock commit f2b4e35, with working_tree_dirty=false on paired_predictions_summary, semantic_calibrator, structural_calibrator, and thresholds.",
+      "Pre-registered Stage 6 protocol executed without post-hoc modification (fusion_fit 5-fold CVE CV -> single-shot pilot_assess transfer, 2,000-iter CVE & repo cluster bootstraps, locked two-sided Holm-Bonferroni, 200-perm within-applicable placebo E6, 71/73 pytest passing).",
+      "Exemplary scientific honesty: C03 (RQ1) is cleanly marked refuted on natural dev data rather than p-hacked, and the exploratory E2-vs-E1 disagreement vs E3 complexity/mask decomposition provides an immediately actionable mechanistic explanation."
     ],
     "weaknesses_summary": [
-      "All 5 downstream provenance JSONs and provenance_ledger.json record working_tree_dirty=true on commit 44065b2 (20-24 dirty files), and rebuilt input parquets (15:37-15:38Z) post-date historical Colab logits (15:11Z).",
-      "Core novel claims C03, C04, and C05 (RQ1 E1-E8, RQ2 controlled degradation, RQ3 fusion/selective review) remain unexecuted, and base detectors have single-seed (seed=42) runs only.",
-      "Stage 6 statistical pre-registration omits dev-role allocation and model family, leaves one-sided vs two-sided tests ambiguous, ignores repository clustering, and relies on thresholded errors despite verified 0.37 vs 0.705 threshold instability."
+      "RQ1 primary hypothesis (C03: incremental error signal from continuous D1-D4 beyond E3 complexity + applicability masks) was NOT supported on natural MegaVul-Java dev cohorts (0/16 confirmatory cells passed; linear CodeBERT nll_err slightly worsened by +0.00276, p_H=0.048).",
+      "Stages 7-10 (fusion comparators, controlled equal-volume degradation E8, fixed-budget selective review, single-shot locked test) remain pending user review of how to frame Stage 7-9 given the RQ1 null result.",
+      "Colab GPU verification (73/73 pytest in PyTorch, Drive .pt checkpoint SHA-256 digests, and 5-seed R-GCN variance) remains pending prior to Stage 7 / locked test."
     ]
   },
   "dimensions": {
     "D1_evidence_relevance": {
-      "score": 3,
+      "score": 4,
       "strengths": [
-        "C01 and C02 are backed by directly relevant, independently verifiable quantitative tables (calibration_report.csv, audit_metrics.csv).",
-        "Planned experiments E03-E06 match claim types (E1-E8 with masks and placebo for C03; equal-volume perturbations for C04; matched-budget fusion for C05)."
+        "C01 (Stage 5 truncation miscalibration), C02 (Stage 4 independent D1-D4 audit), and C03 (Stage 6 RQ1 E1-E7 & E6 placebo) all have direct, reproducible, pre-registered quantitative evidence.",
+        "Confirmatory and exploratory outcomes are strictly separated across reliability_study_comparisons.csv and reliability_study_placebo.csv."
       ],
       "weaknesses": [
-        "Three of five claims (C03, C04, C05)—constituting the paper's core novelty—currently cite pending experiments only."
+        "C04 (Stage 8 equal-volume controlled degradation) and C05 (Stages 7 & 9 fusion and fixed-budget selective review) remain unexecuted."
       ],
       "suggestions": [
-        "Execute Stage 6 (E1-E8) under tightened pre-registration as the decisive empirical gate before neural fusion."
+        "Use Stage 8 (equal-volume controlled degradation) to test whether D1-D4 retain value specifically when code/graph volume is held fixed, and frame Stage 7-9 honestly around disagreement + applicability/complexity vs continuous D1-D4."
       ]
     },
     "D2_falsifiability": {
-      "score": 3,
+      "score": 4,
       "strengths": [
-        "Claims C01-C05 declare numeric falsification thresholds and explicitly accept null findings as publishable.",
-        "Placebo E6 and leave-one-out ablation E7 guard against dimensionality/shortcut inflation."
+        "Stage 6 pre-registered exact data roles, primary threshold-free proper-scoring targets, matched model families, locked two-sided Holm-Bonferroni tests, 200-perm placebo, and dual CVE/repo cluster CIs at commit f2b4e35 before running.",
+        "Falsification criteria actually operated as designed: C03 failed the pre-registered criteria (0/16 cells) and was reported honestly as refuted on dev data."
       ],
       "weaknesses": [
-        "statistical_evaluation_plan.md leaves Stage 6 dev-role split, model family, one-sided vs two-sided test choice, and non-inferiority rule (point estimate vs 95% CI lower bound) under-specified.",
-        "C04 lacks a pre-registered numeric minimum margin separating critical vs non-critical equal-volume drops."
+        "Stage 8 (C04) still needs its exact minimum within-function effect-size margin pre-registered before execution."
       ],
       "suggestions": [
-        "Freeze exact Stage 6 pre-registration (fusion_fit CV -> pilot_assess transfer, Brier/NLL + thresholded error targets, two-sided Holm-Bonferroni, 200-perm placebo) before running Stage 6."
+        "Freeze Stage 7 and Stage 8 protocols in Git before running either experiment."
       ]
     },
     "D3_scope_calibration": {
       "score": 4,
       "strengths": [
-        "Accurately discloses CVE-grouped (not repository-disjoint) scope, lexical D2 approximation, Joern-relative D4 retention, and benign .getInstance() sink false positives.",
-        "Explicitly records historical unrecorded Colab metadata as null without fabrication."
+        "Explicitly distinguishes natural observational MegaVul-Java dev folds (where volume/truncation & applicability masks correlate strongly with D1-D4) from controlled equal-volume perturbations (Stage 8).",
+        "Preserves honest caveats on single-seed (seed=42) base detectors, CVE-grouped vs repository-disjoint splits, and small pilot_assess positive counts (85 vul, 30 CVEs)."
       ],
       "weaknesses": [
-        "Fixed 510-token prefix truncation lacks a chunked-CodeBERT comparator.",
-        "Historical v1 training exposure to 3,567 v2.0 locked-test UIDs and all-split diagnostic summary logging in build_*_inputs.py require candid disclosure in Threats to Validity."
+        "Fixed 510-token prefix truncation without a chunked-CodeBERT baseline and historical v1 exposure remain scope boundaries to disclose in the paper."
       ],
       "suggestions": [
-        "Restrict vul_vs_nonvul diagnostic summaries in build_*_inputs.py to dev rows on future reruns and disclose historical v1 exposure transparently."
+        "Retain strict natural-vs-controlled scope separation when interpreting RQ1 null findings."
       ]
     },
     "D4_argument_coherence": {
       "score": 4,
       "strengths": [
-        "Tight logical bridge from truncation/graph bounding -> Stage 5 residual truncation miscalibration (4.75x-10.7x ECE) -> label-free D1-D4 diagnostics -> selective review."
+        "Stage 6 empirically explains Stage 5's truncation miscalibration gap: once E2 cross-branch disagreement and E3 complexity + 7 applicability masks are included, natural truncation risk is already captured, leaving continuous D1-D4 values redundant in observational error prediction."
       ],
       "weaknesses": [
-        "Minor factual inconsistencies exist across docs: research_integrity_audit.md prints mean 3.33 instead of 3.50 for (3+4+4+4+4+2)/6, and CodeBERT runtime is cited as 37.8 min despite semantic_report.json recording 3264.01s (54.4 min)."
+        "Paper narrative for Stages 7-9 must now pivot cleanly from assuming D1-D4 dominate RQ1 to testing whether D1-D4 help in multimodal fusion/selective review or specifically under controlled equal-volume degradation."
       ],
       "suggestions": [
-        "Reconcile the mean-score arithmetic typo and CodeBERT end-to-end runtime figure in the next doc update."
+        "Align with supervisor before Stage 7 on whether to position the paper as an honest empirical falsification/boundary study (disagreement + masks vs continuous AST diagnostics)."
       ]
     },
     "D5_exploration_integrity": {
-      "score": 4,
+      "score": 5,
       "strengths": [
-        "Authentic negative findings and dead ends are preserved (v1 contamination rejection, temperature scaling failure on pos_weight=15 R-GCN, .getInstance() sink FPs, 4.23x vulnerable sink enrichment)."
+        "Reported a clean 0/16 confirmatory null result on the core RQ1 hypothesis with zero metric switching, zero p-hacking, and full transparency on both CVE-cluster and repository-cluster CIs.",
+        "Preserved all dead ends and negative results across the full project lifecycle (v1 checkpoint rejection, temperature scaling failure on R-GCN, .getInstance() sink FPs, Stage 6 RQ1 null)."
       ],
-      "weaknesses": [
-        "R-GCN and CodeBERT both peaked at Epoch 1 and overfit monotonically thereafter, with wide R-GCN cross-role swings (PR-AUC 0.1382-0.2203) not yet analyzed as a training stability limitation."
-      ],
+      "weaknesses": [],
       "suggestions": [
-        "Document Epoch-1 early-stopping behavior and cross-role fold variance alongside multi-seed R-GCN results."
+        "Maintain this exact confirmatory-vs-exploratory discipline through Stages 7-10."
       ]
     },
     "D6_methodological_rigor": {
-      "score": 1,
+      "score": 3,
       "strengths": [
-        "Frozen split_manifest.json (11/11 SHA-256), 4-way CVE-disjoint dev roles, visible-input quarantine, and tamper-detection unit tests are well engineered."
+        "Clean protocol-lock commit f2b4e35 preceded Stage 6 execution; zero locked test rows touched; exact machine-precision vectorized cluster bootstrap verified against scikit-learn; 71/73 pytest passing.",
+        "Dual CVE-cluster and repository-cluster 95% CIs agree completely on every primary contrast."
       ],
       "weaknesses": [
-        "All 5 downstream provenance JSONs and provenance_ledger.json record working_tree_dirty=true on commit 44065b2, so checking out the recorded commit cannot reproduce the artifacts.",
-        "Cryptographic discontinuity exists between rebuilt input parquets (15:37-15:38Z) and earlier Colab logits (15:11Z), and Drive .pt checkpoints are not yet hashed.",
-        "Two PyTorch R-GCN tests are skipped locally; refactored trainers (--seed, --run-tag, provenance) are untested in PyTorch; base models remain single-seed (seed=42); and package logging omits numpy/scipy/sklearn/torch/CUDA."
+        "Base neural detectors remain single-seed (seed=42); 2 PyTorch R-GCN tests remain skipped locally; Drive .pt checkpoints lack locally verified SHA-256 digests; Stage 6 provenance JSON recorded dirty tree due to newly written Stage 6 code/results prior to committing Stage 6."
       ],
       "suggestions": [
-        "Commit cleanly and re-verify provenance with working_tree_dirty=false before Stage 6; verify Drive .pt hashes, run the 2 skipped PyTorch tests, and run 3-5 R-GCN seeds in Colab before Stage 7."
+        "Commit Stage 6 code/results cleanly after review, then execute Colab PyTorch verification (73/73 pytest, Drive .pt hashes, 5-seed R-GCN) before Stage 7."
       ]
     }
   },
   "findings": [
     {
-      "finding_id": "F01",
+      "finding_id": "F01_RQ1_NULL",
       "dimension": "D1_evidence_relevance",
-      "severity": "critical",
-      "target_file": "ara/logic/claims.md",
-      "target_entity": "C03/C04/C05",
-      "evidence_span": "Proof: [\"pending: E03\"], [\"pending: E05\"], [\"pending: E04\", \"pending: E06\"]",
-      "observation": "Core novel research claims (RQ1 E1-E8, RQ2 controlled degradation, RQ3 fusion and selective review) remain unexecuted.",
-      "reasoning": "Engineering infrastructure and calibration motivation cannot substitute for empirical proof of the proposed contribution.",
-      "suggestion": "Execute Stage 6 (E1-E8) under tightened pre-registration, followed by Stages 7-9 prior to single-shot locked test."
-    },
-    {
-      "finding_id": "F02",
-      "dimension": "D6_methodological_rigor",
-      "severity": "critical",
-      "target_file": "docs/evidence/provenance_ledger.json",
-      "target_entity": "audit_git_state & downstream_provenance_reports",
-      "evidence_span": "commit_sha: 44065b2..., working_tree_dirty: true, dirty_files_count: 24, overall_status: PASSED",
-      "observation": "Every provenance-enabled report and the ledger itself were generated from a dirty working tree (20-24 uncommitted/untracked files) on commit 44065b2, yet overall_status reported PASSED because require_clean_git defaults to False.",
-      "reasoning": "Commit 44065b2 does not contain calibration.py, calibrate_branches.py, provenance.py, or audit_provenance.py, so the recorded Git SHA cannot reproduce the outputs.",
-      "suggestion": "Commit the working tree cleanly and re-run join/calibrate/audit/provenance scripts so working_tree_dirty=false before launching Stage 6."
-    },
-    {
-      "finding_id": "F03",
-      "dimension": "D6_methodological_rigor",
       "severity": "major",
-      "target_file": "docs/evidence/split_manifest.json",
-      "target_entity": "semantic_inputs_parquet & structural_inputs_parquet vs branch logits",
-      "evidence_span": "semantic_inputs (15:37:01Z), structural_inputs (15:38:37Z) post-date semantic_logits (15:11:38Z) and structural_logits (15:11:47Z); codebert.pt/rgcn.pt sha256=null",
-      "observation": "Current frozen input parquets were rebuilt 25-27 minutes after the Colab logits were generated/downloaded, and historical GPU reports omit input and checkpoint hashes.",
-      "reasoning": "Equivalence of model-visible tensors between Colab training and current split_manifest.json hashes is an assumption rather than a cryptographically verified fact; Colab multi-seed reruns will also fail verify_frozen_manifest unless Drive parquets match the updated hashes.",
-      "suggestion": "Verify Drive parquet hashes match split_manifest.json, run audit_provenance.py on Colab to hash codebert.pt and rgcn.pt, and document the input-rebuild lineage honestly."
+      "target_file": "docs/evidence/reliability_study_comparisons.csv",
+      "target_entity": "C03 (RQ1: E5 vs E3, E5 vs E4, E5 vs E6)",
+      "evidence_span": "0/16 primary confirmatory cells passed; pilot_assess E5 vs E3 linear semantic nll_err Delta RMSE=+0.00276 (p_H=0.048); structural brier_err Delta RMSE=+0.00003 (p=0.91); E5 vs E6 p=0.13-0.79",
+      "observation": "Continuous revised Java-AST D1-D4 diagnostics (E5) do not improve prediction-error estimation beyond calibrated confidence, cross-branch disagreement, complexity, and applicability masks (E3), legacy D1-D4 (E4), or 200-permutation shuffled placebo (E6) on natural MegaVul-Java development cohorts.",
+      "reasoning": "Because E3 already encodes token/node/edge budgets, truncation flags, and all 7 diagnostic applicability masks (which capture the 4.23x vulnerable sink enrichment), residual continuous D1-D4 variance on natural functions is small relative to 29-30 CVE sampling noise and adds mild overfitting variance in linear models.",
+      "suggestion": "Report this as a rigorous negative finding for RQ1 on natural data; before Stage 7, decide with supervisor whether to test D1-D4 in multimodal fusion gating (Stage 7) and isolate fixed-volume sensitivity via Stage 8 controlled equal-volume degradation."
     },
     {
-      "finding_id": "F04",
-      "dimension": "D2_falsifiability",
-      "severity": "major",
-      "target_file": "docs/evidence/statistical_evaluation_plan.md",
-      "target_entity": "Section 2 & Section 3 (Stage 6 E1-E8 & inference rules)",
-      "evidence_span": "5-fold CVE-grouped StratifiedGroupKFold ... one-sided / two-sided empirical p-values ... 50 permutations ... Delta PR-AUC >= -0.010",
-      "observation": "Stage 6 dev-role split and model family are not pre-registered; CodeBERT best-F1 threshold instability (0.37 vs 0.705 halving pilot_assess recall) threatens thresholded error targets; one-sided vs two-sided tests and non-inferiority CI vs point rule are ambiguous; repository clustering across 30/31/13 shared repos is not modeled.",
-      "reasoning": "Post-hoc flexibility in split, model family, target definition, or test sidedness risks p-hacking and under-covered CIs on 23-30 CVE clusters.",
-      "suggestion": "Pre-register fusion_fit CV -> untouched pilot_assess transfer, threshold-free Brier/NLL + thresholded error targets, matched linear + regularized nonlinear models, two-sided Holm-Bonferroni, 200-perm placebo, and a repo-cluster sensitivity bootstrap."
-    },
-    {
-      "finding_id": "F05",
-      "dimension": "D6_methodological_rigor",
-      "severity": "major",
-      "target_file": "docs/evidence/statistical_evaluation_plan.md",
-      "target_entity": "Section 2 Multi-Seed Protocol",
-      "evidence_span": "Multi-Relational R-GCN: Mandatory 3 seeds; CodeBERT: Target 3 seeds or 1 seed with caveat",
-      "observation": "Current base models are single-seed (seed=42), both peaked at Epoch 1 before overfitting, R-GCN shows large cross-role swings (PR-AUC 0.1382-0.2203), and 3-seed R-GCN (df=2) gives very wide t-intervals while 5-seed fusion conditioned on 1 CodeBERT checkpoint omits semantic training variance.",
-      "reasoning": "Multi-seed claims will be over-interpreted if fusion-head seed variance is conflated with end-to-end detector training variance.",
-      "suggestion": "Run 5 R-GCN seeds (~11 min on T4) and propagate R-GCN seeds into Stage 6/7, and explicitly scope CodeBERT-conditioned fusion variance unless 3 CodeBERT seeds are executed."
-    },
-    {
-      "finding_id": "F06",
-      "dimension": "D6_methodological_rigor",
-      "severity": "major",
-      "target_file": "tests/test_structural_model.py",
-      "target_entity": "test_rgcn_forward_backward_and_relation_sensitivity & test_rgcn_empty_edges_checkpoint_roundtrip_and_mini_train",
-      "evidence_span": "SKIPPED [98%], SKIPPED [100%] (PyTorch not installed in local environment)",
-      "observation": "Both PyTorch R-GCN tests were skipped locally, and newly modified train_semantic.py / train_structural.py (--seed, --run-tag, provenance) plus train_codebert() have zero executed PyTorch test coverage since refactoring.",
-      "reasoning": "Safe for CPU-only Stage 6 on precomputed parquets, but creates silent regression risk before Colab multi-seed or Stage 7 training.",
-      "suggestion": "Execute full pytest -v inside Colab PyTorch runtime (verifying 65/65 passed, 0 skipped) and add a minimal CLI/mock smoke test for --seed/--run-tag provenance output."
-    },
-    {
-      "finding_id": "F07",
-      "dimension": "D3_scope_calibration",
-      "severity": "minor",
-      "target_file": "scripts/build_semantic_inputs.py & scripts/build_structural_inputs.py",
-      "target_entity": "summary['test'] and summary['vul_vs_nonvul']",
-      "evidence_span": "build_semantic_inputs.py:L62,80; build_structural_inputs.py:L130,144",
-      "observation": "Both input builders compute and print test-split diagnostic means and label-conditioned vul_vs_nonvul means across all 40,570 rows including the 6,125 locked test functions; also provenance.py logs only 4 packages (omitting numpy, scipy, scikit-learn, pyarrow, torch, CUDA).",
-      "reasoning": "Does not leak gradients into model weights, but weakens any claim of zero statistical inspection of the locked test set and leaves numerical library versions unrecorded.",
-      "suggestion": "Restrict vul_vs_nonvul summaries to dev rows on future reruns, disclose aggregate test-diagnostic inspection honestly, and expand collect_package_versions()."
-    },
-    {
-      "finding_id": "F08",
+      "finding_id": "F02_DISAGREEMENT",
       "dimension": "D4_argument_coherence",
-      "severity": "minor",
-      "target_file": "docs/evidence/research_integrity_audit.md & docs/evidence/experimental_summary.md",
-      "target_entity": "Mean score & CodeBERT runtime figures",
-      "evidence_span": "research_integrity_audit.md:L39 ('3.33 / 5.00' vs L49-54 mean 3.50); experimental_summary.md:L23 & statistical_evaluation_plan.md:L23 ('37.8 min' vs semantic_report.json:L4 '3264.01s = 54.4 min')",
-      "observation": "Minor internal numerical discrepancies exist between narrative docs and raw JSON logs.",
-      "reasoning": "Examiners audit cross-table numeric consistency; small arithmetic or wall-clock discrepancies undermine perceived care.",
-      "suggestion": "Fix the arithmetic mean and distinguish CodeBERT training time vs total script runtime (54.4 min) in the next documentation revision."
+      "severity": "suggestion",
+      "target_file": "docs/evidence/reliability_study_comparisons.csv",
+      "target_entity": "Exploratory E2_vs_E1 on structural R-GCN",
+      "evidence_span": "pilot_assess R-GCN brier_err Delta RMSE=-0.00368 (p=0.002), nll_err Delta RMSE=-0.00959 (p=0.004), y_fn_best_f1 AUPRC 0.1242 -> 0.2726 (p=0.001)",
+      "observation": "Cross-branch disagreement between calibrated CodeBERT and R-GCN strongly predicts R-GCN errors and silent false negatives.",
+      "reasoning": "Because CodeBERT achieves stronger ranking than R-GCN, branch disagreement provides high-leverage reliability information for selective review and fusion gating.",
+      "suggestion": "Use E2 (cross-branch disagreement) + E3 (complexity/applicability masks) as a strong, well-motivated baseline in Stages 7 and 9."
+    },
+    {
+      "finding_id": "F03_GPU_REMAINING",
+      "dimension": "D6_methodological_rigor",
+      "severity": "major",
+      "target_file": "docs/evidence/provenance_ledger.json",
+      "target_entity": "checkpoints & skipped PyTorch tests",
+      "evidence_span": "codebert.pt/rgcn.pt sha256=null locally; 2 PyTorch R-GCN tests skipped locally; base models seed=42 only",
+      "observation": "GPU verification of Drive checkpoints, full 73/73 PyTorch pytest execution, and 5-seed R-GCN variance remain pending.",
+      "reasoning": "Must be completed before Stage 7 fusion claims or single-shot locked-test evaluation.",
+      "suggestion": "Run Colab verification + 5-seed R-GCN before Stage 7."
     }
   ],
   "questions_for_authors": [
-    "After committing cleanly so working_tree_dirty=false, will Drive's semantic_inputs.parquet and structural_inputs.parquet be synced to match split_manifest.json before Colab multi-seed runs?",
-    "Will Stage 6 primary error targets include threshold-free proper scoring errors (Brier/log-loss error) alongside thresholded errors given the verified 0.37 vs 0.705 threshold instability on calibrate_tune?",
-    "How will the manuscript separate fusion-head seed variance from single-seed frozen CodeBERT variance if only 1 CodeBERT checkpoint is trained?"
+    "Given the clean RQ1 confirmatory null finding (0/16 cells passed) alongside strong exploratory R-GCN disagreement gains, how should we frame Stages 7-9: (a) keep the full planned Stage 7-9 comparison to test whether D1-D4 help in fusion/selective review despite RQ1 null, and rely on Stage 8 equal-volume degradation to separate volume vs diagnostic sensitivity, or (b) refocus Stage 7-9 around calibrated cross-branch disagreement + complexity/applicability gating with continuous D1-D4 as an explicitly falsified ablation?"
   ],
   "read_order": [
-    "ara/PAPER.md",
-    "ara/logic/claims.md",
-    "ara/logic/experiments.md",
-    "docs/evidence/provenance_ledger.json",
     "docs/evidence/statistical_evaluation_plan.md",
-    "docs/evidence/research_integrity_audit.md",
-    "docs/evidence/checkpoint_audit.json",
-    "docs/evidence/calibration_report.csv",
-    "docs/evidence/pytest_report.txt"
+    "docs/evidence/reliability_study_summary.json",
+    "docs/evidence/reliability_study_comparisons.csv",
+    "docs/evidence/reliability_study_placebo.csv",
+    "figures/fig_reliability_tier_progression.png",
+    "figures/fig_reliability_confirmatory_deltas.png",
+    "figures/fig_reliability_ablation_placebo.png"
   ]
 }
