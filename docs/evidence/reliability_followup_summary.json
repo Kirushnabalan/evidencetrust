@@ -1,0 +1,485 @@
+{
+  "study": "Post-Hoc Exploratory Follow-Up on RQ1 Incremental Reliability and Branch Complementarity",
+  "analysis_classification": "post_hoc_and_exploratory_only",
+  "preserves_preregistered_rq1_confirmatory_verdict": true,
+  "preregistered_rq1_passed_cells": 0,
+  "preregistered_rq1_total_cells": 16,
+  "manifest_version": "v2.0",
+  "test_rows_used": 0,
+  "runtime_seconds": 26.28,
+  "cohorts": {
+    "calibrate_tune_n": 1508,
+    "fusion_fit_n": 1521,
+    "pilot_assess_n": 1523,
+    "pilot_assess_vul": 85
+  },
+  "effect_size_and_equivalence_assessment": {
+    "confirmatory_tost_justified": false,
+    "exploratory_sensitivity_tost_justified": true,
+    "justification_rationale": "Confirmatory TOST equivalence testing is NOT justified on the existing RQ1 study because no Smallest Effect Size of Interest (SESOI) was pre-registered in docs/evidence/statistical_evaluation_plan.md prior to observing results. Selecting an equivalence margin post-hoc and claiming confirmatory equivalence would introduce circularity. However, post-hoc precision-bounding (compatibility intervals and TOST sensitivity across transparent benchmark margins of +-0.5%, +-1.0%, +-2.0%, +-5.0% relative RMSE) IS scientifically justified to distinguish an underpowered null from a tightly bounded negligible effect.",
+    "primary_e5_vs_e3_n_cells": 8,
+    "primary_e5_vs_e3_favorable_point_count": 2,
+    "primary_e5_vs_e3_max_plausible_gain_rel_pct": 0.4113,
+    "primary_e5_vs_e3_median_mde_80_rel_pct": 0.4663,
+    "primary_e5_vs_e3_range_mde_80_rel_pct": [
+      0.3626,
+      0.6878
+    ],
+    "primary_e5_vs_e3_within_ci95_counts": {
+      "pm_0p5pct": 6,
+      "pm_1p0pct": 8,
+      "pm_2p0pct": 8,
+      "pm_5p0pct": 8
+    },
+    "primary_e5_vs_e3_rules_out_gain_counts": {
+      "ge_0p5pct": 8,
+      "ge_1p0pct": 8,
+      "ge_2p0pct": 8,
+      "ge_5p0pct": 8
+    },
+    "primary_e5_vs_e4_within_ci95_pm_1p0pct": 8,
+    "secondary_y_fn_best_f1_median_mde_80_rel_pct": 19.09
+  },
+  "redundancy_summary": {
+    "revised_diagnostics_median_pilot_r2_nonlinear_complexity": 0.758,
+    "revised_diagnostics_max_pilot_r2_nonlinear_complexity": 0.9925,
+    "revised_diagnostics_min_pilot_r2_nonlinear_complexity": 0.3395,
+    "legacy_diagnostics_median_pilot_r2_nonlinear_complexity": 0.9439,
+    "revised_diagnostics_median_pct_at_ceiling": 84.55,
+    "per_diagnostic_pilot_r2_nonlinear_complexity": {
+      "d1_call_complete": 0.929,
+      "d1_sink_complete": 0.5693,
+      "n_omitted_sinks": 0.3395,
+      "d2_defuse": 0.9213,
+      "d2_sink_defuse": 0.5947,
+      "d3_extract": null,
+      "d3_convert": 0.9294,
+      "d4": 0.9925,
+      "d4_critical": 0.5473,
+      "d1_raw": 0.9967,
+      "d1_legacy_regex": 0.9301,
+      "d2_legacy_identifier": 0.9577,
+      "d3_raw": 0.8469
+    }
+  },
+  "exploratory_e2_disagreement_favorable_ci_highlights": [
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "semantic",
+      "target": "y_err_high_recall_80",
+      "target_priority": "secondary",
+      "family": "linear",
+      "comparison": "E2_vs_E1",
+      "metric": "auprc",
+      "higher_is_better": true,
+      "metric_a": 0.812558,
+      "metric_b": 0.847734,
+      "delta_b_minus_a": 0.035176,
+      "rel_delta_pct": 4.329,
+      "favorable_direction": true,
+      "cve_ci95_lo": 0.01557,
+      "cve_ci95_hi": 0.0659,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.001
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "brier_err",
+      "target_priority": "primary",
+      "family": "linear",
+      "comparison": "E2_vs_E1",
+      "metric": "rmse",
+      "higher_is_better": false,
+      "metric_a": 0.185315,
+      "metric_b": 0.181636,
+      "delta_b_minus_a": -0.003678,
+      "rel_delta_pct": -1.9847,
+      "favorable_direction": true,
+      "cve_ci95_lo": -0.006059,
+      "cve_ci95_hi": -0.001319,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.001999
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "brier_err",
+      "target_priority": "primary",
+      "family": "nonlinear",
+      "comparison": "E2_vs_E1",
+      "metric": "rmse",
+      "higher_is_better": false,
+      "metric_a": 0.186665,
+      "metric_b": 0.182316,
+      "delta_b_minus_a": -0.004349,
+      "rel_delta_pct": -2.3298,
+      "favorable_direction": true,
+      "cve_ci95_lo": -0.008344,
+      "cve_ci95_hi": -0.000385,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.035982
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "nll_err",
+      "target_priority": "primary",
+      "family": "linear",
+      "comparison": "E2_vs_E1",
+      "metric": "rmse",
+      "higher_is_better": false,
+      "metric_a": 0.569021,
+      "metric_b": 0.559432,
+      "delta_b_minus_a": -0.009589,
+      "rel_delta_pct": -1.6852,
+      "favorable_direction": true,
+      "cve_ci95_lo": -0.01603,
+      "cve_ci95_hi": -0.002986,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.003998
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "nll_err",
+      "target_priority": "primary",
+      "family": "nonlinear",
+      "comparison": "E2_vs_E1",
+      "metric": "rmse",
+      "higher_is_better": false,
+      "metric_a": 0.572478,
+      "metric_b": 0.561366,
+      "delta_b_minus_a": -0.011113,
+      "rel_delta_pct": -1.9412,
+      "favorable_direction": true,
+      "cve_ci95_lo": -0.021405,
+      "cve_ci95_hi": -0.001068,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.027986
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "y_err_best_f1",
+      "target_priority": "secondary",
+      "family": "nonlinear",
+      "comparison": "E2_vs_E1",
+      "metric": "auprc",
+      "higher_is_better": true,
+      "metric_a": 0.283699,
+      "metric_b": 0.356225,
+      "delta_b_minus_a": 0.072527,
+      "rel_delta_pct": 25.5648,
+      "favorable_direction": true,
+      "cve_ci95_lo": 0.028118,
+      "cve_ci95_hi": 0.125294,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.001
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "y_fn_best_f1",
+      "target_priority": "secondary",
+      "family": "nonlinear",
+      "comparison": "E2_vs_E1",
+      "metric": "auprc",
+      "higher_is_better": true,
+      "metric_a": 0.124225,
+      "metric_b": 0.272605,
+      "delta_b_minus_a": 0.14838,
+      "rel_delta_pct": 119.4446,
+      "favorable_direction": true,
+      "cve_ci95_lo": 0.081443,
+      "cve_ci95_hi": 0.210427,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.001
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "y_err_high_recall_80",
+      "target_priority": "secondary",
+      "family": "linear",
+      "comparison": "E2_vs_E1",
+      "metric": "auprc",
+      "higher_is_better": true,
+      "metric_a": 0.878018,
+      "metric_b": 0.916374,
+      "delta_b_minus_a": 0.038357,
+      "rel_delta_pct": 4.3686,
+      "favorable_direction": true,
+      "cve_ci95_lo": 0.019329,
+      "cve_ci95_hi": 0.06792,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.001
+    },
+    {
+      "analysis_role": "post_hoc_summary_of_exploratory_rq1_contrasts",
+      "branch": "structural",
+      "target": "y_err_high_recall_80",
+      "target_priority": "secondary",
+      "family": "nonlinear",
+      "comparison": "E2_vs_E1",
+      "metric": "auprc",
+      "higher_is_better": true,
+      "metric_a": 0.921957,
+      "metric_b": 0.942785,
+      "delta_b_minus_a": 0.020828,
+      "rel_delta_pct": 2.2591,
+      "favorable_direction": true,
+      "cve_ci95_lo": 0.001237,
+      "cve_ci95_hi": 0.051205,
+      "cve_ci_excludes_zero_favorable": true,
+      "cve_p_two_sided": 0.04098
+    }
+  ],
+  "branch_matched_recall_summary": {
+    "threshold_fit_role": "calibrate_tune",
+    "eval_role": "pilot_assess",
+    "n_tune": 1508,
+    "n_vul_tune": 88,
+    "n_eval": 1523,
+    "n_vul_eval": 85,
+    "semantic_pr_auc": 0.2573,
+    "semantic_roc_auc": 0.8207,
+    "structural_pr_auc": 0.1716,
+    "structural_roc_auc": 0.7773,
+    "spearman_prob_all": 0.7421,
+    "spearman_prob_vul": 0.6792,
+    "spearman_prob_nonvul": 0.7279,
+    "topk_complementarity": {
+      "top_5pct": {
+        "k_flagged": 76,
+        "semantic_tp": 28,
+        "structural_tp": 16,
+        "both_tp": 12,
+        "semantic_only_tp": 16,
+        "structural_only_tp": 4,
+        "union_tp": 32,
+        "union_recall": 0.3765
+      },
+      "top_10pct": {
+        "k_flagged": 152,
+        "semantic_tp": 39,
+        "structural_tp": 31,
+        "both_tp": 23,
+        "semantic_only_tp": 16,
+        "structural_only_tp": 8,
+        "union_tp": 47,
+        "union_recall": 0.5529
+      },
+      "top_20pct": {
+        "k_flagged": 305,
+        "semantic_tp": 52,
+        "structural_tp": 48,
+        "both_tp": 41,
+        "semantic_only_tp": 11,
+        "structural_only_tp": 7,
+        "union_tp": 59,
+        "union_recall": 0.6941
+      }
+    }
+  },
+  "limitations": [
+    "All analyses in this follow-up are post-hoc and exploratory; they do not revise the pre-registered 0/16 RQ1 confirmatory outcome.",
+    "No Smallest Effect Size of Interest (SESOI) was pre-registered for RQ1, so TOST outputs are sensitivity/precision bounds rather than confirmatory equivalence proofs.",
+    "Base detector logits come from single-seed (seed=42) CodeBERT and R-GCN checkpoints; multi-seed R-GCN variance remains pending.",
+    "Development evaluation on pilot_assess contains 85 vulnerable functions across 30 CVE clusters, yielding tight precision for N=1,523 RMSE targets but wide uncertainty for rare-event binary false-negative AUPRC.",
+    "Natural-data diagnostic redundancy reflects confounding between truncation, function length, and vulnerability prevalence; controlled equal-volume degradation is required to isolate evidence relevance.",
+    "The primary split is CVE-grouped and linked-family-controlled rather than repository-disjoint (repository overlap disclosed), and historical v1 checkpoint exposure remains documented.",
+    "Locked test evaluation (6,125 functions) has not been executed and remains strictly untouched."
+  ],
+  "provenance": {
+    "schema_version": "1.0",
+    "recorded_at_utc": "2026-12-21T08:05:59Z",
+    "script": "scripts/run_reliability_followup.py",
+    "git": {
+      "git_available": true,
+      "commit_sha": "9ff5f0b6ec99dbe825f3d0c4688a355cf4b1d8a6",
+      "commit_short": "9ff5f0b",
+      "branch": "main",
+      "working_tree_dirty": true,
+      "dirty_files_count": 7,
+      "dirty_files_sample": [
+        "?? docs/evidence/branch_matched_recall.csv",
+        "?? docs/evidence/diagnostic_complexity_redundancy.csv",
+        "?? docs/evidence/reliability_exploratory_summary.csv",
+        "?? docs/evidence/reliability_followup_effect_sizes.csv",
+        "?? docs/evidence/reliability_followup_secondary_precision.csv",
+        "?? scripts/run_reliability_followup.py",
+        "?? src/evidencetrust/fusion/reliability_followup.py"
+      ]
+    },
+    "manifest_version": "v2.0",
+    "split_manifest_sha256": "764a6f08c5d595e2325df3df9f55aff9dfebcf956e4625e676888a543e7c7bc7",
+    "seed": 42,
+    "python_version": "3.11.9",
+    "packages": {
+      "tree-sitter": "0.27.0",
+      "tree-sitter-java": "0.23.5",
+      "transformers": "5.22.2",
+      "pandas": "3.1.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "26.0.1",
+      "torch": "2.16.0"
+    },
+    "runtime_device": {
+      "torch_installed": true,
+      "cuda_available": false,
+      "cuda_version": null,
+      "gpu_name": null
+    },
+    "inputs": {
+      "pilot_cohort_csv": {
+        "name": "pilot_cohort.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 5403938,
+        "sha256": "72361093cdaf702410d00aa086ac75632eb61d636211254ec28694d5f55c22b6",
+        "status": "verified_on_disk"
+      },
+      "calibrated_branches_parquet": {
+        "name": "calibrated_branches.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 2720489,
+        "sha256": "f07a89fbede112ab029c8c640592232aaf25aaf324af117e5c85611b9806ba38",
+        "status": "verified_on_disk"
+      },
+      "d1_pilot_parquet": {
+        "name": "d1_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1056882,
+        "sha256": "752ef9f63c27be9c1e6058d18f1900d9f3ba39c297d7a90998ea98538bf1f317",
+        "status": "verified_on_disk"
+      },
+      "d2_pilot_parquet": {
+        "name": "d2_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 884108,
+        "sha256": "cb2184ce2fd347723434e3c189d5fc06303c352943e7147b8f206a5f229c4258",
+        "status": "verified_on_disk"
+      },
+      "d3_pilot_parquet": {
+        "name": "d3_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1032464,
+        "sha256": "7eb1940809bba4588fecb1d0de0ea406417d702c28d9a7ca6a933b714466424c",
+        "status": "verified_on_disk"
+      },
+      "d4_pilot_parquet": {
+        "name": "d4_pilot.parquet",
+        "role": "input",
+        "exists": true,
+        "bytes": 1093288,
+        "sha256": "e67703f314306fab127a79ecb1b835addcce385f00b3607da599a6d796573c02",
+        "status": "verified_on_disk"
+      },
+      "thresholds_json": {
+        "name": "thresholds.json",
+        "role": "input",
+        "exists": true,
+        "bytes": 4416,
+        "sha256": "1a1c78f06bebe5c1b9baac17eab796398065c9d379fbfa3d1616d9349b1c0a9f",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_summary_json": {
+        "name": "reliability_study_summary.json",
+        "role": "input",
+        "exists": true,
+        "bytes": 5349,
+        "sha256": "f95acdb287b7866b216a86187f49c50d1c998a091122aca85fbdea44aaf39179",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_metrics_csv": {
+        "name": "reliability_study_metrics.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 83362,
+        "sha256": "bd1dd13e44005bf60ef1cc0119fbdba0439161fb5b6a35c040ac5bc6baca17fe",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_comparisons_csv": {
+        "name": "reliability_study_comparisons.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 115136,
+        "sha256": "87bb1b1f3e2deef2fa2d870c287104bbf9fc57b98b4582dfa3617eaba505efb3",
+        "status": "verified_on_disk"
+      },
+      "reliability_study_placebo_csv": {
+        "name": "reliability_study_placebo.csv",
+        "role": "input",
+        "exists": true,
+        "bytes": 5532,
+        "sha256": "5fe7372609e2eb4170c19d5aa6c1d80d16884e1c3030f088b7b080fd8e50645d",
+        "status": "verified_on_disk"
+      },
+      "code_reliability_followup": {
+        "name": "reliability_followup.py",
+        "role": "input",
+        "exists": true,
+        "bytes": 33088,
+        "sha256": "d694c446e7addb2950d58478a40e1b6874ffe8dfc414c3539fcb719cb7bb8e68",
+        "status": "verified_on_disk"
+      },
+      "code_run_reliability_followup": {
+        "name": "run_reliability_followup.py",
+        "role": "input",
+        "exists": true,
+        "bytes": 10237,
+        "sha256": "36860f52d8c0698d75507ed8ab9091777ad7c108008a655d37c31769bb596950",
+        "status": "verified_on_disk"
+      }
+    },
+    "outputs": {
+      "reliability_followup_effect_sizes_csv": {
+        "name": "reliability_followup_effect_sizes.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 7047,
+        "sha256": "3bdb1d72acde8fd49144bcf4dfb92dcdfc13eea081f00ec71d6b0b3735372186",
+        "status": "verified_on_disk"
+      },
+      "reliability_followup_secondary_precision_csv": {
+        "name": "reliability_followup_secondary_precision.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 4476,
+        "sha256": "d6514ee22568d301b43e209cf052788a5126a170c809a10fa9768b5d1d98a35f",
+        "status": "verified_on_disk"
+      },
+      "diagnostic_complexity_redundancy_csv": {
+        "name": "diagnostic_complexity_redundancy.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 3104,
+        "sha256": "a1e0ffd2807f0aba3e924f7f3fc8414eae27b9503f8d3116bcc0e1eaf8d656b3",
+        "status": "verified_on_disk"
+      },
+      "reliability_exploratory_summary_csv": {
+        "name": "reliability_exploratory_summary.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 40322,
+        "sha256": "45d6ca7f947e7dc6719a2698c3e7532abd04b3288651e656e626fcf91da8d3b2",
+        "status": "verified_on_disk"
+      },
+      "branch_matched_recall_csv": {
+        "name": "branch_matched_recall.csv",
+        "role": "output",
+        "exists": true,
+        "bytes": 2740,
+        "sha256": "be37a317bbb678ab0e898585236633e3ce866b8532768e1198eb93367d16d4f2",
+        "status": "verified_on_disk"
+      }
+    }
+  }
+}

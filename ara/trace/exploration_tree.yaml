@@ -111,3 +111,27 @@ tree:
             evidence: >
               docs/evidence/provenance_ledger.json (11/11 frozen targets, 5/5 downstream reports
               verified, 0 errors), docs/evidence/research_integrity_audit.md, 63 passed pytest tests.
+            children:
+
+              - id: N09
+                type: experiment
+                title: "Post-hoc exploratory RQ1 precision/TOST audit, diagnostic redundancy, and matched-recall branch complementarity"
+                also_depends_on: [N06, N07]
+                provenance: ai-executed
+                timestamp: "2026-12-21T13:45"
+                result: >
+                  Executed strictly post-hoc exploratory follow-up on clean commit 9ff5f0b (0 locked
+                  test rows, 0 frozen RQ1 edits, 79/79 pytest passed with 0 skipped after installing
+                  CPU torch in .venv). Found: (1) confirmatory TOST is unjustified without a
+                  pre-registered SESOI, but post-hoc compatibility intervals show tight primary RMSE
+                  precision (MDE_80 0.36%-0.69%, median 0.47%), ruling out any E5 vs E3 RMSE gain
+                  >=0.50% across 8/8 cells (max plausible gain 0.41%, 8/8 within +-1.0%), contrasting
+                  sharply with low-power secondary y_fn_best_f1 AUPRC (median MDE_80 19.09%);
+                  (2) broad D1-D4 metrics are 92.1%-99.7% predictable from E3 complexity+masks with
+                  84.6% median ceiling, whereas security-specific revised metrics retain 40.5%-66.0%
+                  unexplained variance (60.6%-81.3% on truncated-only) but are active and truncated
+                  on only 3.9%-4.9% (59-74) of pilot_assess; (3) R-GCN's 8/85 recall at best_f1 is a
+                  conservative threshold artifact (25 flags); at calibrate_tune-frozen matched recall
+                  and equal Top-10%, R-GCN catches 6-16 (and 8 at Top-10%) unique vulnerabilities
+                  missed by CodeBERT (Spearman rho=0.6792 on vulnerable functions).
+                evidence: [C03, "docs/evidence/reliability_followup_summary.json", "docs/evidence/reliability_followup_effect_sizes.csv", "docs/evidence/diagnostic_complexity_redundancy.csv", "docs/evidence/branch_matched_recall.csv", "docs/evidence/progress_briefing.md", "figures/fig_followup_effect_tost.pdf", "figures/fig_followup_redundancy.pdf", "figures/fig_followup_branch_recall.pdf"]

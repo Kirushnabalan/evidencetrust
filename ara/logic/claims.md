@@ -23,7 +23,7 @@
 - **Status**: refuted_on_dev_pilot
 - **Provenance**: ai-executed
 - **Falsification criteria**: On `E1–E8` evaluation, the 2,000-iteration CVE-cluster paired bootstrap 95% CI fails to exclude `0` favorably for `E5 vs. E3` or `E5` fails to outperform shuffled placebo `E6` after Holm-Bonferroni correction. **Observed (Stage 6):** `0 / 16` primary confirmatory cells passed (`E5` was statistically indistinguishable from `E3`, `E4`, and `E6` on R-GCN, and slightly worse than `E3` on linear CodeBERT `nll_err`: `ΔRMSE = +0.00276`, `p_H = 0.048`); exploratory `E2 vs. E1` showed large, significant cross-branch disagreement gains for R-GCN (`ΔRMSE = -0.00368`, `p = 0.002`; `y_fn` AUPRC `0.1242 -> 0.2726`, `p = 0.001`).
-- **Proof**: [E03, "docs/evidence/reliability_study_metrics.csv", "docs/evidence/reliability_study_comparisons.csv", "docs/evidence/reliability_study_placebo.csv", "docs/evidence/reliability_study_summary.json"]
+- **Proof**: [E03, E07, "docs/evidence/reliability_study_metrics.csv", "docs/evidence/reliability_study_comparisons.csv", "docs/evidence/reliability_study_placebo.csv", "docs/evidence/reliability_study_summary.json", "docs/evidence/reliability_followup_effect_sizes.csv", "docs/evidence/diagnostic_complexity_redundancy.csv", "docs/evidence/reliability_followup_summary.json"]
 - **Dependencies**: [C01, C02]
 - **Tags**: RQ1, incremental-reliability, falsified-on-dev, negative-result
 

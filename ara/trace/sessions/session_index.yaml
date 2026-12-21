@@ -27,3 +27,7 @@ sessions:
     timestamp: "2026-12-19T21:54"
     file: "2026-12-19_007.yaml"
     summary: "Applied final targeted RQ2 v1.1 protocol corrections (blinded human annotation wording, MECE outcome precedence UNSUPPORTED > INCONCLUSIVE > FULL_SUPPORT > PARTIAL_SUPPORT, calibrated scientific wording) on top of 5ee7a70; verified 19/19 tests."
+  - id: "2026-12-21_001"
+    timestamp: "2026-12-21T13:45"
+    file: "2026-12-21_001.yaml"
+    summary: "Completed strictly post-hoc exploratory RQ1 precision/TOST audit, diagnostic complexity redundancy decomposition, exploratory E2/E7 summary, and calibrate_tune-frozen matched-recall branch complementarity on 9ff5f0b (0 locked test rows, 0 frozen edits, 3 figures, 79/79 pytest passed with 0 skipped)."

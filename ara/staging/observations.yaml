@@ -55,3 +55,24 @@ observations:
     context: "docs/evidence/reliability_study_comparisons.csv (exploratory E2_vs_E1 and E3_vs_E2 contrasts)."
     potential_type: heuristic
     promoted: false
+  - id: O09
+    timestamp: "2026-12-21T13:45"
+    provenance: ai-executed
+    content: "Post-hoc precision audit on pilot_assess (N=1,523) shows primary proper-scoring RMSE comparisons (E5 vs E3) are tightly powered (MDE_80 0.36%-0.69%, ruling out >=0.50% gain in 8/8 cells), whereas secondary binary false-negative AUPRC (85 positives) has 41x wider relative uncertainty (median MDE_80 19.09%)."
+    context: "docs/evidence/reliability_followup_effect_sizes.csv and reliability_followup_secondary_precision.csv."
+    potential_type: claim
+    promoted: false
+  - id: O10
+    timestamp: "2026-12-21T13:45"
+    provenance: ai-executed
+    content: "Redundancy decomposition explains the natural-data RQ1 null: broad diagnostics (d1_call_complete, d2_defuse, d3_convert, d4) are 92.1%-99.3% predictable from E3 complexity+masks with 84.6% median ceiling, while security-specific revised metrics (n_omitted_sinks, d4_critical, d1_sink_complete, d2_sink_defuse) retain 40.5%-66.0% independent variance (60.6%-81.3% on truncated-only) but are active and truncated on only 3.9%-4.9% (59-74) of natural pilot_assess."
+    context: "docs/evidence/diagnostic_complexity_redundancy.csv (CVE-grouped HistGradientBoosting fusion_fit -> pilot_assess)."
+    potential_type: heuristic
+    promoted: false
+  - id: O11
+    timestamp: "2026-12-21T13:45"
+    provenance: ai-executed
+    content: "R-GCN's 8/85 (9.4%) recall at frozen_best_f1 is driven by an ultra-conservative calibrate_tune threshold (25 flags); at matched-recall thresholds (30%-80%) and equal Top-10% (152 flags), R-GCN captures 6-16 (8 at Top-10%) unique vulnerabilities missed by CodeBERT (Spearman rho=0.6792 on positives) at lower precision."
+    context: "docs/evidence/branch_matched_recall.csv and reliability_followup_summary.json."
+    potential_type: heuristic
+    promoted: false

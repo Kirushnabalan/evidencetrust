@@ -1,0 +1,64 @@
+session:
+  id: "2026-12-21_001"
+  timestamp: "2026-12-21T13:45"
+  summary: "Rebuilt Python 3.11 .venv with exact frozen cache pins plus CPU torch, executed strictly post-hoc exploratory RQ1 precision/TOST sensitivity, diagnostic complexity-redundancy, exploratory summary, and calibrate_tune-frozen matched-recall branch complementarity analyses on clean commit 9ff5f0b (0 locked test rows, 0 frozen edits), generated 3 camera-ready figures, prepared progress_briefing.md, and verified 79/79 pytest passing with 0 skipped."
+
+events_logged:
+  - type: experiment
+    id: N09
+    provenance: ai-executed
+    summary: "Completed post-hoc exploratory RQ1 audit, complexity redundancy decomposition, and matched-recall branch complementarity on 9ff5f0b: ruled out >=0.50% E5 vs E3 RMSE gain in 8/8 cells (MDE_80 0.36%-0.69%) while showing 19.09% MDE_80 on rare y_fn AUPRC; isolated 92%-99.7% redundancy in broad D1-D4 vs 41%-66% independent variance (active on only 3.9%-4.9% of pilot_assess) in security-specific sink/critical diagnostics; showed R-GCN captures 6-16 unique vulnerabilities missed by CodeBERT at calibrate_tune-frozen matched recall (8 unique at equal Top-10%)."
+  - type: observation
+    id: O09
+    provenance: ai-executed
+    summary: "Primary RMSE MDE_80 (0.36%-0.69%) vs secondary y_fn_best_f1 AUPRC MDE_80 (19.09%) precision contrast."
+  - type: observation
+    id: O10
+    provenance: ai-executed
+    summary: "Mechanistic split between broad D1-D4 complexity redundancy (92%-99.7%) and security-specific revised diagnostic independence (41%-66% overall, 61%-81% truncated-only) diluted across 3.9%-4.9% active truncated rows."
+  - type: observation
+    id: O11
+    provenance: ai-executed
+    summary: "R-GCN 8/85 low recall is a conservative best_f1 threshold artifact; matched-recall and Top-10% reveal 6-16 unique catches missed by CodeBERT."
+
+ai_actions:
+  - action: "Implemented src/evidencetrust/fusion/reliability_followup.py, scripts/run_reliability_followup.py, figures/plot_reliability_followup.py, tests/test_reliability_followup.py, and docs/evidence/progress_briefing.md; exported 5 CSVs, summary JSON, 3 PDF/PNG figure pairs, refreshed docs/evidence/pytest_report.txt, and verified 79 passed / 0 skipped pytest with zero edits to frozen RQ1 outputs."
+    provenance: ai-executed
+    files_changed:
+      - "src/evidencetrust/fusion/reliability_followup.py"
+      - "scripts/run_reliability_followup.py"
+      - "figures/plot_reliability_followup.py"
+      - "figures/fig_followup_effect_tost.pdf"
+      - "figures/fig_followup_effect_tost.png"
+      - "figures/fig_followup_redundancy.pdf"
+      - "figures/fig_followup_redundancy.png"
+      - "figures/fig_followup_branch_recall.pdf"
+      - "figures/fig_followup_branch_recall.png"
+      - "tests/test_reliability_followup.py"
+      - "docs/evidence/reliability_followup_effect_sizes.csv"
+      - "docs/evidence/reliability_followup_secondary_precision.csv"
+      - "docs/evidence/diagnostic_complexity_redundancy.csv"
+      - "docs/evidence/reliability_exploratory_summary.csv"
+      - "docs/evidence/branch_matched_recall.csv"
+      - "docs/evidence/reliability_followup_summary.json"
+      - "docs/evidence/progress_briefing.md"
+      - "docs/evidence/pytest_report.txt"
+      - "ara/logic/claims.md"
+      - "ara/logic/experiments.md"
+      - "ara/trace/exploration_tree.yaml"
+      - "ara/staging/observations.yaml"
+      - "ara/trace/sessions/session_index.yaml"
+      - "ara/trace/sessions/2026-12-21_001.yaml"
+
+claims_touched:
+  - id: C03
+    action: advanced
+    provenance: ai-executed
+
+open_threads:
+  - "User commits and pushes this post-hoc follow-up package before tonight's progress meeting."
+  - "Next immediate work: restore/implement and commit G2 controlled equal-volume & unseen degradation (RQ2) and G3 multimodal fusion & fixed-budget selective review (RQ3)."
+  - "Complete solo blinded verification of MAN-01..MAN-20 (Class 1 Ethics compliant, zero external participants)."
+  - "Pre-register v2 novelty follow-ups (ground-truth code_after patch-line visibility, GPU silent-confidence test under equal-volume degradation, evidence-centred vs sliding-window inputs, F4/F6 QMF-style fusion baselines, 3-seed R-GCN + checkpoint SHA-256 verification) before locked test evaluation."
+
+ai_suggestions_pending: []

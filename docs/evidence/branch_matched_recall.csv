@@ -1,0 +1,13 @@
+analysis_role,operating_point,branch,threshold_fit_role,eval_role,n_eval,n_vul_eval,threshold_calibrate_tune,n_flagged,flag_rate,tp,fp,tn,fn,recall,precision,f1,mcc,fpr,both_tp,sem_only_tp,str_only_tp,neither_tp,union_tp,union_recall,union_fp,unique_str_catch_pct_of_vul,unique_sem_catch_pct_of_vul
+post_hoc_exploratory_matched_recall,frozen_best_f1,semantic,calibrate_tune,pilot_assess,1523,85,0.225,54,0.0355,22,32,1406,63,0.2588,0.4074,0.3165,0.2937,0.0223,4,18,4,59,26,0.3059,43,4.71,21.18
+post_hoc_exploratory_matched_recall,frozen_best_f1,structural,calibrate_tune,pilot_assess,1523,85,0.1502,25,0.0164,8,17,1421,77,0.0941,0.32,0.1455,0.1487,0.0118,4,18,4,59,26,0.3059,43,4.71,21.18
+post_hoc_exploratory_matched_recall,frozen_base_rate,semantic,calibrate_tune,pilot_assess,1523,85,0.0584,354,0.2324,58,296,1142,27,0.6824,0.1638,0.2642,0.259,0.2058,53,5,12,15,70,0.8235,545,14.12,5.88
+post_hoc_exploratory_matched_recall,frozen_base_rate,structural,calibrate_tune,pilot_assess,1523,85,0.0584,521,0.3421,65,456,982,20,0.7647,0.1248,0.2145,0.2166,0.3171,53,5,12,15,70,0.8235,545,14.12,5.88
+post_hoc_exploratory_matched_recall,matched_recall_30,semantic,calibrate_tune,pilot_assess,1523,85,0.199196,71,0.0466,27,44,1394,58,0.3176,0.3803,0.3462,0.3126,0.0306,16,11,16,42,43,0.5059,158,18.82,12.94
+post_hoc_exploratory_matched_recall,matched_recall_30,structural,calibrate_tune,pilot_assess,1523,85,0.105896,170,0.1116,32,138,1300,53,0.3765,0.1882,0.251,0.2045,0.096,16,11,16,42,43,0.5059,158,18.82,12.94
+post_hoc_exploratory_matched_recall,matched_recall_50,semantic,calibrate_tune,pilot_assess,1523,85,0.104963,183,0.1202,41,142,1296,44,0.4824,0.224,0.306,0.2708,0.0987,36,5,12,32,53,0.6235,324,14.12,5.88
+post_hoc_exploratory_matched_recall,matched_recall_50,structural,calibrate_tune,pilot_assess,1523,85,0.079996,312,0.2049,48,264,1174,37,0.5647,0.1538,0.2418,0.2168,0.1836,36,5,12,32,53,0.6235,324,14.12,5.88
+post_hoc_exploratory_matched_recall,matched_recall_70,semantic,calibrate_tune,pilot_assess,1523,85,0.045544,475,0.3119,66,409,1029,19,0.7765,0.1389,0.2357,0.2438,0.2844,58,8,9,10,75,0.8824,606,10.59,9.41
+post_hoc_exploratory_matched_recall,matched_recall_70,structural,calibrate_tune,pilot_assess,1523,85,0.056462,547,0.3592,67,480,958,18,0.7882,0.1225,0.212,0.2174,0.3338,58,8,9,10,75,0.8824,606,10.59,9.41
+post_hoc_exploratory_matched_recall,matched_recall_80,semantic,calibrate_tune,pilot_assess,1523,85,0.036719,598,0.3926,71,527,911,14,0.8353,0.1187,0.2079,0.2204,0.3665,67,4,6,8,77,0.9059,748,7.06,4.71
+post_hoc_exploratory_matched_recall,matched_recall_80,structural,calibrate_tune,pilot_assess,1523,85,0.044479,690,0.4531,73,617,821,12,0.8588,0.1058,0.1884,0.1982,0.4291,67,4,6,8,77,0.9059,748,7.06,4.71
